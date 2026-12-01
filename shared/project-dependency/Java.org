@@ -26,6 +26,8 @@ ln -s project/jdk-23.0.1 jdk-23.0.1
 
 The word project in the link target is literal: it is the link to the directory holding this project and its siblings.
 
+The link is not tracked: .gitignore here ignores it. Each clone makes its own, after the JDK is installed beside the project.
+
 * 3. Check
 
 Take on a role again, so that Java.init runs, then:
@@ -37,4 +39,4 @@ javac -version
 
 * A different version
 
-For another JDK, change the directory name in Java.init, and the !jdk-23.0.1 line in .gitignore here.
+For another JDK, change the directory name in Java.init, and the name of the link made in step 2.
