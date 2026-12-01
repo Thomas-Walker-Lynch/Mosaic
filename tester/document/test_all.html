@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <title>Mosaic regression tests: test_all</title>
+    <script>
+      {
+        let dirpr_library = null;
+        try{ dirpr_library = localStorage.getItem("RT.dirpr_library"); }catch(e){}
+        window.RT = window.RT || {};
+        RT.dirpr_library = RT.dirpr_library || dirpr_library || "https://style.ReasoningTechnology.com/Manuscript";
+        document.write('<script src="' + RT.dirpr_library + '/Core/RT-Manuscript_make.js"><\/script>');
+      }
+    </script>
+    <script>
+      window.RT.theme_preference('inverse_wheat');
+      window.RT.load('Layout/paginate');
+      window.RT.load('Layout/article_tech_ref');
+      window.RT.load('Element/theme_selector');
+    </script>
+  </head>
+  <body>
+    <RT·theme-selector></RT·theme-selector>
+    <RT·article>
+      <RT·title
+        author="Thomas Walker Lynch"
+        date="2026-12-01"
+        title="Mosaic regression tests: test_all">
+      </RT·title>
+
+      <RT·TOC level="1"></RT·TOC>
+
+      <h1>Purpose</h1>
+      <p>
+        <RT·code>test_all</RT·code> runs Mosaic's regression tests, in both languages, against the promoted work product in <RT·code>consumer/</RT·code>. A developer working on Mosaic usually keeps a second shell open in the tester role, and cycles through edit, build, promote and <RT·code>test_all run</RT·code>.
+      </p>
+
+      <h1>Running</h1>
+      <RT·code>
+        > ./setup tester
+        > test_all run
+        > test_all run Python
+        > test_all list
+      </RT·code>
+      <p>
+        <RT·code>run</RT·code> compiles the Java tests onto <RT·code>scratchpad/Java/class</RT·code>, then runs each test as a program, from the tester directory, and prints a line for each: <RT·code>passed</RT·code>, or <RT·code>failed</RT·code> with the program's exit status and everything it printed. It ends with a summary of the counts, and exits 0 only when every test passed. Given <RT·code>Java</RT·code> or <RT·code>Python</RT·code>, it runs that language's tests alone. Before running anything it checks that the work product was promoted and that every listed test has its source, and if not, says what is missing and runs nothing.
+      </p>
+      <p>
+        A Java test runs with the class path set to its compiled classes and <RT·code>consumer/Java/Mosaic.jar</RT·code>. A Python test runs as <RT·code>python3 -B &lt;name&gt;.py run</RT·code>, with <RT·code>consumer/Python</RT·code> at the front of <RT·code>PYTHONPATH</RT·code>, so that <RT·code>import Mosaic</RT·code> finds the promoted package rather than the source in <RT·code>developer/authored</RT·code>.
+      </p>
+      <p>
+        Tests that fail through Mosaic's own Testbench write their output and tracebacks to the test log, <RT·code>scratchpad/Mosaic_log.txt</RT·code>.
+      </p>
+
+      <h1>The tests</h1>
+      <p>
+        Each language's tests run in the order of <RT·code>list_test.txt</RT·code> in its directory, one name to a line, from the bottom of Mosaic up: what the Testbench is built on is tested before the Testbench, and the Testbench before tests that use it. The first failure in a run is then usually nearest its fault.
+      </p>
+      <p>
+        The Java tests, in <RT·code>authored/Java</RT·code>, are those of the Java Mosaic before Harmony. Each is a class with a <RT·code>main</RT·code> that exits with status 0 when it passes. <RT·code>TestClasses_0</RT·code>, <RT·code>TestClasses_1</RT·code> and <RT·code>TestClasses_2</RT·code> are not tests; the Dispatcher tests reach into them. <RT·code>MockClass_0</RT·code> holds tests made to fail, one for each way of failing; its <RT·code>main</RT·code> runs them through the Testbench and passes when the Testbench reports exactly those failures.
+      </p>
+      <p>
+        The Python tests, in <RT·code>authored/Python</RT·code>:
+      </p>
+      <ol>
+        <li><RT·code>smoke</RT·code> : the package imports, from <RT·code>consumer/</RT·code>, with its four modules.</li>
+        <li><RT·code>Quantifier</RT·code>, <RT·code>Logger</RT·code>, <RT·code>IO</RT·code>, <RT·code>Testbench</RT·code> : one for each module, bottom up. These cannot use the Testbench, so each is a list of checks run by <RT·code>harness.py</RT·code>, a small command line beside them: a check is a function given no arguments that returns exactly <RT·code>True</RT·code>, and <RT·code>run</RT·code> prints the name of each check that failed.</li>
+        <li><RT·code>example</RT·code> : a test module written as a user of Mosaic writes one, run through the Testbench's own command line. It is also the example the manual points to.</li>
+      </ol>
+      <p>
+        The <RT·code>IO</RT·code> tests check both capture levels, including the output and input of child processes at the descriptor level, and that the streams and descriptors are put back afterward.
+      </p>
+
+      <h1>Adding a test</h1>
+      <ol>
+        <li>Write it in <RT·code>authored/Java</RT·code> or <RT·code>authored/Python</RT·code>.</li>
+        <li>Add its name to that directory's <RT·code>list_test.txt</RT·code>, at the place its level in Mosaic puts it.</li>
+        <li><RT·code>test_all run</RT·code>.</li>
+      </ol>
+      <p>
+        A test that is to be kept goes here, in the tester's directory. Trials made while developing belong in <RT·code>developer/experiment</RT·code>.
+      </p>
+
+    </RT·article>
+  </body>
+</html>

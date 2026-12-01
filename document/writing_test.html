@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <title>Writing tests with Mosaic</title>
+    <script>
+      {
+        let dirpr_library = null;
+        try{ dirpr_library = localStorage.getItem("RT.dirpr_library"); }catch(e){}
+        window.RT = window.RT || {};
+        RT.dirpr_library = RT.dirpr_library || dirpr_library || "https://style.ReasoningTechnology.com/Manuscript";
+        document.write('<script src="' + RT.dirpr_library + '/Core/RT-Manuscript_make.js"><\/script>');
+      }
+    </script>
+    <script>
+      window.RT.theme_preference('inverse_wheat');
+      window.RT.load('Layout/paginate');
+      window.RT.load('Layout/article_tech_ref');
+      window.RT.load('Element/theme_selector');
+    </script>
+  </head>
+  <body>
+    <RT·theme-selector></RT·theme-selector>
+    <RT·article>
+      <RT·title
+        author="Thomas Walker Lynch"
+        date="2026-12-01"
+        title="Writing tests with Mosaic">
+      </RT·title>
+
+      <RT·TOC level="1"></RT·TOC>
+
+      <h1>Purpose</h1>
+      <p>
+        This is the manual for writing tests with Mosaic, in Python and in Java. <RT·code>introduction_Mosaic.html</RT·code> gives the rules a test is judged by, and how a project takes Mosaic as a dependency.
+      </p>
+
+      <h1>Organizing tests</h1>
+      <p>
+        These conventions come from the Java Mosaic, and serve in both languages.
+      </p>
+      <ol>
+        <li>A test module, or test class, corresponds to a unit of the program, and is named after it with a number: the tests of <RT·code>Path.py</RT·code> are in <RT·code>Path_0.py</RT·code>, then <RT·code>Path_1.py</RT·code> and so on, and the module numbered 0 holds the smoke tests. In Python the number also keeps the test module from taking the name of the module it tests: Python puts the directory of the script it runs first on the import path, so a test file named <RT·code>Path.py</RT·code> would be found by its own <RT·code>import Path</RT·code>.</li>
+        <li>Within it, a test is named after what it tests, as <RT·code>test_&lt;function&gt;_&lt;number&gt;</RT·code>, or after the result it expects when that says more.</li>
+        <li>A test can try many <RT·term>test cases</RT·term>, so the hierarchy is: test module, test, test case.</li>
+        <li>A test prints nothing. In testing we look for failures, not faults; the fault is found later, in the debugger. A test that has trouble of its own, apart from the function it tests, writes a message to the test log.</li>
+        <li>Tests run bottom up: the smallest pieces first, then the pieces built from them, so that the first failure in a run is nearest its fault.</li>
+      </ol>
+
+      <h1>Python</h1>
+
+      <h2>A test module</h2>
+      <p>
+        Every function defined in the module that is given exactly one argument, named <RT·code>io</RT·code>, is a test, and the tests run in the order they appear in the source. Helper functions are given other arguments, or none. The module ends by handing itself to the Testbench's command line:
+      </p>
+      <RT·code>
+        import sys
+        import Mosaic
+        from Mosaic import Quantifier
+
+        from Path import path_join        # the unit under test
+
+        def test_path_join_0(io):
+          condition_list = [
+            path_join("a" ,"b") == "a/b"
+            ,path_join("a/" ,"b") == "a/b"
+            ,path_join("" ,"b") == "b"
+          ]
+          return Quantifier.all(condition_list)
+
+        def test_warning(io):
+          path_join("a" ,"/b")             # warns on stderr that b is absolute
+          is__warned = io.stderr__read().startswith("warning:")
+          io.clear()
+          return is__warned
+
+        if __name__ == "__main__":
+          sys.exit(Mosaic.Testbench.CLI(sys.modules[__name__]))
+      </RT·code>
+      <p>
+        Run with no arguments, the module prints its docstring and its usage. The commands are <RT·code>list</RT·code>, which lists the tests in order, and <RT·code>run</RT·code>, which runs them all, or only those named after it:
+      </p>
+      <RT·code>
+        > python3 Path_0.py run
+        Mosaic Testbench   Path_0.py
+          passed    test_path_join_0
+          failed    test_warning  (returned False, not True)
+        summary:
+             2  tests run
+             1  passed
+             1  failed
+        > python3 Path_0.py run test_warning
+      </RT·code>
+      <p>
+        The reasons a test fails are given in the parentheses: <RT·code>returned False, not True</RT·code>, <RT·code>raised ValueError: ...</RT·code>, <RT·code>left output on stdout</RT·code>, <RT·code>left output on stderr</RT·code>, or several of these. A function whose name begins with <RT·code>test</RT·code> but which is not given exactly the one argument <RT·code>io</RT·code> is reported as <RT·code>malformed</RT·code>, and fails, so that a mistyped argument does not quietly drop a test. A call to <RT·code>sys.exit</RT·code> in a test is caught, and fails the test as <RT·code>raised SystemExit</RT·code>.
+      </p>
+
+      <h2>The io argument</h2>
+      <p>
+        Each test is given its own <RT·code>Mosaic.IO.IO</RT·code>, already redirected. Its methods:
+      </p>
+      <ol>
+        <li><RT·code>io.stdout__read()</RT·code>, <RT·code>io.stderr__read()</RT·code> : what has been written to the stream since the test began, or since the last <RT·code>clear</RT·code>.</li>
+        <li><RT·code>io.has__stdout()</RT·code>, <RT·code>io.has__stderr()</RT·code> : whether anything has been.</li>
+        <li><RT·code>io.stdin__write(text)</RT·code> : makes <RT·code>text</RT·code> what is waiting on stdin, in place of anything still waiting. stdin is empty when a test begins.</li>
+        <li><RT·code>io.clear()</RT·code> : empties the captured stdout and stderr, and stdin. A test that has checked output calls it, or the Testbench takes the output for output left behind.</li>
+      </ol>
+
+      <h2>Capture level</h2>
+      <p>
+        A Python program writes in two ways. Most code writes through the stream objects <RT·code>sys.stdout</RT·code> and <RT·code>sys.stderr</RT·code>. Beneath them are the file descriptors 1 and 2, the operating system's handles on the output, and some writers go to the descriptors directly: a child process started with <RT·code>subprocess</RT·code>, a C extension, and code that kept a stream object from before the redirection. Swapping the stream objects catches the first kind only.
+      </p>
+      <p>
+        So an <RT·code>IO</RT·code> captures at the <RT·term>descriptor level</RT·term> by default. Descriptors 0, 1 and 2 are pointed at temporary files with <RT·code>os.dup2</RT·code>, and <RT·code>sys.stdin</RT·code>, <RT·code>sys.stdout</RT·code> and <RT·code>sys.stderr</RT·code> are replaced by unbuffered streams on those same descriptors. Everything the process and its children write lands in one file per stream, in the order it was written, and a child process reads the input given with <RT·code>stdin__write</RT·code>. Python code and a child share that input as they would share a terminal: what one reads, the other does not see again. When the test ends, the descriptors are pointed back where they were.
+      </p>
+      <p>
+        <RT·code>IO(capture_descriptor=False)</RT·code> captures at the <RT·term>stream level</RT·term> only, replacing the stream objects with in-memory buffers and leaving the descriptors alone. A child's output then passes the capture and reaches the terminal. The stream level is for a test run where the descriptors cannot be moved, which is rare. It is chosen by giving <RT·code>Testbench.run_test</RT·code> the <RT·code>IO</RT·code> to use.
+      </p>
+      <p>
+        An <RT·code>IO</RT·code> can also be used outside the Testbench, to capture around a piece of code, with <RT·code>redirect</RT·code> and <RT·code>restore</RT·code>, or as a context manager. After the restore, <RT·code>stdout__read</RT·code> and <RT·code>stderr__read</RT·code> still give what was captured:
+      </p>
+      <RT·code>
+        from Mosaic.IO import IO
+
+        with IO() as io:
+          report_print(table)
+        lines = io.stdout__read().splitlines()
+      </RT·code>
+
+      <h2>Quantifier</h2>
+      <p>
+        <RT·code>Mosaic.Quantifier</RT·code> holds quantifiers over a list of conditions, such as a test gathers. A condition holds only when it is exactly <RT·code>True</RT·code>.
+      </p>
+      <ol>
+        <li><RT·code>all(list)</RT·code> : true when the list is not empty and every element is <RT·code>True</RT·code>. Unlike Python's built-in <RT·code>all</RT·code>, it is false for an empty list: a test that checked nothing has not passed.</li>
+        <li><RT·code>exists(list)</RT·code> : true when some element is <RT·code>True</RT·code>.</li>
+        <li><RT·code>find(list ,predicate)</RT·code> : the first element the predicate accepts, or <RT·code>None</RT·code>.</li>
+        <li><RT·code>all__set_false(list)</RT·code>, <RT·code>all__set_true(list)</RT·code> : set every element, in place.</li>
+      </ol>
+
+      <h2>Logger and the test log</h2>
+      <p>
+        The test log is the file <RT·code>Mosaic_log.txt</RT·code> on the scratchpad of the current directory, <RT·code>scratchpad/Mosaic_log.txt</RT·code>, or <RT·code>Mosaic_log.txt</RT·code> in the current directory when it has no scratchpad. Entries are appended, each beginning with the time in ISO 8601, UTC. Assigning a path to <RT·code>Mosaic.Logger.filep__log</RT·code> sends the entries to another file; <RT·code>None</RT·code> returns to the default.
+      </p>
+      <p>
+        The Testbench logs the output a failing test left behind, and the traceback of an exception it raised. A test can add a message of its own:
+      </p>
+      <ol>
+        <li><RT·code>Logger.message(test_name ,text)</RT·code></li>
+        <li><RT·code>Logger.output(test_name ,stream_name ,text)</RT·code></li>
+        <li><RT·code>Logger.error(test_name ,text ,exception)</RT·code></li>
+      </ol>
+
+      <h2>The Testbench from a program</h2>
+      <p>
+        The Testbench's work functions return results and print nothing, so a program can run tests and decide what to do with the results. <RT·code>report</RT·code> is the function that prints and logs, and <RT·code>CLI</RT·code> calls it.
+      </p>
+      <ol>
+        <li><RT·code>list__test_function(module)</RT·code> : the test functions of a module, in source order.</li>
+        <li><RT·code>is__test_function(function)</RT·code> : whether a function is given exactly the one argument <RT·code>io</RT·code>.</li>
+        <li><RT·code>run_test(function ,io=None)</RT·code> : runs one test and returns its <RT·code>Result</RT·code>, with <RT·code>name</RT·code>, <RT·code>return_value</RT·code>, <RT·code>exception</RT·code>, <RT·code>stdout_text</RT·code>, <RT·code>stderr_text</RT·code>, <RT·code>problem_list</RT·code> and <RT·code>is__passed()</RT·code>.</li>
+        <li><RT·code>run(module ,name_list=None)</RT·code> : runs the tests of a module, or the named ones, and returns the list of <RT·code>Result</RT·code>.</li>
+        <li><RT·code>report(list__result ,title)</RT·code> : prints the results and logs each failure; returns the exit status.</li>
+      </ol>
+
+      <h1>Java</h1>
+
+      <h2>A test class</h2>
+      <p>
+        In Java the tests are the methods of a class, conventionally named <RT·code>TestSuite</RT·code>, each returning <RT·code>Boolean</RT·code> and given one <RT·code>Mosaic_IO</RT·code>. Every method declared in the class is taken for a test, and one that is not of this form fails as having an invalid structure. <RT·code>main</RT·code> gives an instance of the class to the Testbench and exits with its status:
+      </p>
+      <RT·code>
+        import com.ReasoningTechnology.Mosaic.Mosaic_IO;
+        import com.ReasoningTechnology.Mosaic.Mosaic_Testbench;
+
+        public class Path_0{
+
+          public class TestSuite{
+            public Boolean test_join_0(Mosaic_IO io){
+              return Path.join("a" ,"b").equals("a/b");
+            }
+          }
+
+          public static void main(String[] args){
+            TestSuite suite = new Path_0().new TestSuite();
+            System.exit(Mosaic_Testbench.run(suite));
+          }
+        }
+      </RT·code>
+      <p>
+        The Java Testbench reports a failing test with a line such as <RT·code>Test failed: 'test_join_0' reported failure.</RT·code>, then the totals run, passed and failed. Passing tests are not listed.
+      </p>
+
+      <h2>The library</h2>
+      <ol>
+        <li><RT·code>Mosaic_IO</RT·code> : <RT·code>get_out_content()</RT·code>, <RT·code>get_err_content()</RT·code>, <RT·code>has_out_content()</RT·code>, <RT·code>has_err_content()</RT·code>, <RT·code>push_input(String)</RT·code>, <RT·code>clear_buffers()</RT·code>, and <RT·code>redirect()</RT·code> and <RT·code>restore()</RT·code> for use outside the Testbench. It captures at the stream level, by replacing <RT·code>System.out</RT·code>, <RT·code>System.err</RT·code> and <RT·code>System.in</RT·code>; Java has no portable way to move the descriptors beneath them.</li>
+        <li><RT·code>Mosaic_Quantifier</RT·code> : <RT·code>all</RT·code>, <RT·code>exists</RT·code>, <RT·code>find</RT·code>, <RT·code>all_set_false</RT·code> and <RT·code>all_set_true</RT·code>, over arrays, with all of an empty array false.</li>
+        <li><RT·code>Mosaic_Logger</RT·code> : <RT·code>message</RT·code>, <RT·code>output</RT·code> and <RT·code>error</RT·code>, writing the same entries to the same test log as the Python Logger; <RT·code>set_file(String)</RT·code> names another file.</li>
+        <li><RT·code>Mosaic_Dispatcher</RT·code> : calls private methods and constructors, and reads and writes private fields, of a class under test, which Java's access rules would otherwise keep from a test. Python needs no counterpart, since it does not enforce privacy.</li>
+        <li><RT·code>Mosaic_IsPrimitive</RT·code> : marks an argument given to the Dispatcher as a primitive, such as <RT·code>int</RT·code>, so the Dispatcher finds the method that takes the primitive rather than its box, <RT·code>Integer</RT·code>.</li>
+      </ol>
+
+      <h1>The two languages side by side</h1>
+      <table>
+        <tr><th>Python</th><th>Java</th></tr>
+        <tr><td>a function given <RT·code>io</RT·code>, returning <RT·code>True</RT·code></td><td>a method of <RT·code>TestSuite</RT·code> given <RT·code>Mosaic_IO io</RT·code>, returning <RT·code>Boolean.TRUE</RT·code></td></tr>
+        <tr><td><RT·code>Testbench.CLI(module)</RT·code></td><td><RT·code>Mosaic_Testbench.run(suite)</RT·code></td></tr>
+        <tr><td><RT·code>io.stdout__read()</RT·code></td><td><RT·code>io.get_out_content()</RT·code></td></tr>
+        <tr><td><RT·code>io.stderr__read()</RT·code></td><td><RT·code>io.get_err_content()</RT·code></td></tr>
+        <tr><td><RT·code>io.has__stdout()</RT·code></td><td><RT·code>io.has_out_content()</RT·code></td></tr>
+        <tr><td><RT·code>io.stdin__write(text)</RT·code></td><td><RT·code>io.push_input(text)</RT·code></td></tr>
+        <tr><td><RT·code>io.clear()</RT·code></td><td><RT·code>io.clear_buffers()</RT·code></td></tr>
+        <tr><td><RT·code>Quantifier.all</RT·code>, <RT·code>exists</RT·code>, <RT·code>find</RT·code></td><td><RT·code>Mosaic_Quantifier.all</RT·code>, <RT·code>exists</RT·code>, <RT·code>find</RT·code></td></tr>
+        <tr><td><RT·code>Quantifier.all__set_false</RT·code>, <RT·code>all__set_true</RT·code></td><td><RT·code>Mosaic_Quantifier.all_set_false</RT·code>, <RT·code>all_set_true</RT·code></td></tr>
+        <tr><td><RT·code>Logger.message</RT·code>, <RT·code>output</RT·code>, <RT·code>error</RT·code></td><td><RT·code>Mosaic_Logger.message</RT·code>, <RT·code>output</RT·code>, <RT·code>error</RT·code></td></tr>
+        <tr><td><RT·code>Logger.filep__log = path</RT·code></td><td><RT·code>Mosaic_Logger.set_file(path)</RT·code></td></tr>
+        <tr><td>no counterpart needed</td><td><RT·code>Mosaic_Dispatcher</RT·code>, <RT·code>Mosaic_IsPrimitive</RT·code></td></tr>
+      </table>
+      <p>
+        The Python names follow the RT naming conventions, in which a double underscore joins the components of a name. The Java names predate those conventions, and are kept as they are, since the projects that use the Java Mosaic call them.
+      </p>
+
+    </RT·article>
+  </body>
+</html>

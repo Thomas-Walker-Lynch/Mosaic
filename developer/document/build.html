@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <title>Building Mosaic</title>
+    <script>
+      {
+        let dirpr_library = null;
+        try{ dirpr_library = localStorage.getItem("RT.dirpr_library"); }catch(e){}
+        window.RT = window.RT || {};
+        RT.dirpr_library = RT.dirpr_library || dirpr_library || "https://style.ReasoningTechnology.com/Manuscript";
+        document.write('<script src="' + RT.dirpr_library + '/Core/RT-Manuscript_make.js"><\/script>');
+      }
+    </script>
+    <script>
+      window.RT.theme_preference('inverse_wheat');
+      window.RT.load('Layout/paginate');
+      window.RT.load('Layout/article_tech_ref');
+      window.RT.load('Element/theme_selector');
+    </script>
+  </head>
+  <body>
+    <RT·theme-selector></RT·theme-selector>
+    <RT·article>
+      <RT·title
+        author="Thomas Walker Lynch"
+        date="2026-12-01"
+        title="Building Mosaic">
+      </RT·title>
+
+      <RT·TOC level="1"></RT·TOC>
+
+      <h1>Purpose</h1>
+      <p>
+        This document describes how Mosaic is built, the steps particular to this project that <RT·code>document/introduction_Harmony.html</RT·code> asks to have written down. The general workflow is there.
+      </p>
+
+      <h1>Building and promoting</h1>
+      <p>
+        In the developer role:
+      </p>
+      <RT·code>
+        > ./setup developer
+        > build "*"
+        > promote write
+      </RT·code>
+      <p>
+        For a build from nothing, first <RT·code>scratchpad clear; promote clean</RT·code>. The tester then runs <RT·code>test_all run</RT·code>, as <RT·code>tester/document/test_all.html</RT·code> describes.
+      </p>
+
+      <h1>The two namespaces</h1>
+      <ol>
+        <li><RT·code>authored/Java.javac</RT·code> : The Java sources. The <RT·code>javac</RT·code> build component compiles them and stages <RT·code>scratchpad/made/Java/Mosaic.jar</RT·code>, which promotion copies to <RT·code>consumer/Java/Mosaic.jar</RT·code>.</li>
+        <li><RT·code>authored/Python.copy</RT·code> : The Python package, in its directory <RT·code>Mosaic/</RT·code>. The <RT·code>copy</RT·code> build component stages it as it is, at <RT·code>scratchpad/made/Python/Mosaic/</RT·code>, and promotion copies it to <RT·code>consumer/Python/Mosaic/</RT·code>. A program puts <RT·code>consumer/Python</RT·code> on its import path and imports <RT·code>Mosaic</RT·code>.</li>
+      </ol>
+      <p>
+        The namespaces are named for the language, which is the property the files in each have in common, so the work product reads as <RT·code>consumer/Java</RT·code> and <RT·code>consumer/Python</RT·code>. <RT·code>build Java</RT·code> or <RT·code>build Python</RT·code> builds one alone.
+      </p>
+      <p>
+        <RT·code>authored/deprecated</RT·code> holds the files of the project's layout before Harmony, at their old paths. It has no build tool suffix, so <RT·code>build</RT·code> passes over it, with a warning.
+      </p>
+
+      <h1>The javac build component</h1>
+      <p>
+        <RT·code>tool/build_component/javac</RT·code> was written for this project, beside Harmony's <RT·code>copy</RT·code> and <RT·code>make</RT·code>, and serves any Java namespace. For a namespace it:
+      </p>
+      <ol>
+        <li>Compiles every <RT·code>.java</RT·code> file in the namespace directory with <RT·code>javac -g</RT·code>, into <RT·code>scratchpad/build/&lt;namespace&gt;/class</RT·code>. That directory is emptied first, so a class whose source was removed does not linger in the jar.</li>
+        <li>Writes the jar <RT·code>scratchpad/made/&lt;namespace&gt;/&lt;project&gt;.jar</RT·code>, holding the classes and, in each class's package directory, its source. An IDE given the jar finds the sources in it; <RT·code>jdb</RT·code> needs them extracted, as described below.</li>
+        <li>Uses <RT·code>MANIFEST.MF</RT·code> from the namespace directory as the jar's manifest, when there is one. Mosaic's names <RT·code>Mosaic_Mosaic</RT·code> as the main class, so <RT·code>java -jar Mosaic.jar</RT·code> runs that placeholder.</li>
+      </ol>
+      <p>
+        The jar is written with Python's <RT·code>zipfile</RT·code>, not the <RT·code>jar</RT·code> program, so that each entry can be given the same fixed time. Built twice from the same sources, the jar is then the same file byte for byte, and <RT·code>promote write</RT·code> copies it only when a class or source in it changed. The <RT·code>jar</RT·code> program stamps each entry with the time of the build, which would make every build a change to promote.
+      </p>
+      <p>
+        <RT·code>build Java:clean</RT·code> removes the staged jar and the build directory.
+      </p>
+
+      <h1>Dependencies</h1>
+      <ol>
+        <li>Java: a JDK, from <RT·code>shared/project-dependency/Java.init</RT·code>, which uses the JDK linked there as <RT·code>jdk-23.0.1</RT·code>, or the system's. <RT·code>Java.org</RT·code> beside it has the installation notes. The Java Mosaic uses nothing newer than Java 11, and nothing outside the JDK.</li>
+        <li>Python: Python 3, from Harmony's <RT·code>Python.init</RT·code> when the project's own Python is installed, otherwise the system's <RT·code>python3</RT·code>. The Python Mosaic uses only the standard library.</li>
+      </ol>
+
+      <h1>Debugging the Java tests</h1>
+      <p>
+        <RT·code>tester/document/notes.txt</RT·code> has an Emacs function for running <RT·code>jdb</RT·code> with a separate buffer for the program's input and output. <RT·code>jdb</RT·code> reads sources from directories only, so the tester extracts the jar's onto the scratchpad first, after <RT·code>test_all run</RT·code> has compiled the tests:
+      </p>
+      <RT·code>
+        > mkdir -p scratchpad/Java/source
+        > (cd scratchpad/Java/source && jar xf $REPO_HOME/consumer/Java/Mosaic.jar)
+        > jdb -sourcepath scratchpad/Java/source:authored/Java \
+              -classpath scratchpad/Java/class:$REPO_HOME/consumer/Java/Mosaic.jar IO
+      </RT·code>
+      <p>
+        The extracted sources are copies. A fault found in one is fixed in <RT·code>developer/authored/Java.javac</RT·code>.
+      </p>
+
+    </RT·article>
+  </body>
+</html>

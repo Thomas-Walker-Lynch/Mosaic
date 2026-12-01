@@ -1,0 +1,85 @@
+
+1. More languages support, notably nodejs.
+
+2. This message:
+
+    Running Test_File_0...Structural problem: unpack_file_path_0 does not accept a single IO argument.
+    Error: unpack_file_path_0 has an invalid structure.
+
+  Perhaps only the second one, getting rid of 'Error:'
+
+    "Bad type signature for method: unpack_file_path_0 does not accept a single IO argument."
+
+3. TestBench -> Testbench perhaps?
+
+4. fix emacs.el so that jdbx doesn't always start with Test_Util.  (note the
+   prior start can be found with M-x p
+
+
+5. should include a tool for aggregating test suite runs
+    FYI, I'm using 
+
+6. need an example .bashrc for setting the prompt now that I removed references
+to the 'resource' project and plan to deprecate it.
+
+7. should check stdin for unused input and report error also.
+
+8. move 'unlock_class` from Ariadne tests to Mosaic_Util.
+
+9. consider adding Maven for the third party tools dependencies.
+
+10. really should move the developer/release 'install' script to the bespoke🖉/env script
+
+2024-12-10T14:25:40Z
+
+  Gives an error, but still passes? Is this right?
+  ... Running Test_Testbench
+  Expected output: Structural problem message for dummy_invalid_return_method.
+  Structural problem: dummy_invalid_return_method does not return Boolean.
+  Test_Testbench Total tests run: 3
+  Test_Testbench Total tests passed: 3
+  Test_Testbench Total tests failed: 0
+
+2024-12-13T02:48:08Z
+
+  Java has a love-hate-relationship with reflections ability to access
+  private methods; however, access is needed for white box testing.  It
+  might be in the future for this feature to work that the Mosaic
+  project will have to expanded into the same module as that being
+  tested, rather than having its jar file accessed through the class
+  path.
+
+
+2024-12-16T10:47:06Z
+
+  FunctionSignature used with AllMethodsPublic currently does not
+  include the return type. It needs to have that.
+
+2024-12-20T06:09:38Z
+
+  For Mosaic_Dispatcher, might be best to ditch the map and do lookup
+  to get the handle upon each call to a method, as we already have to
+  do the lookup to get the information for constructing the signature
+  for lookup.
+
+2026-12-01
+
+  Version 2.0: the project is on the Harmony skeleton, and has a Python
+  implementation beside the Java one. Open items from that work:
+
+  1. The two Testbenches report differently. The Python one prints a line
+     for every test, passed or failed, with the reasons, then a summary in
+     the RT tool log form; the Java one prints only the failures and three
+     totals. Bringing the Java report to the Python form would change what
+     projects using the Java Mosaic see.
+
+  2. The Java class and method names (Mosaic_IO.get_out_content and the
+     like) predate the RT naming conventions. They are kept because other
+     projects call them.
+
+  3. Item 7 above, failing a test that leaves input unread on stdin, would
+     now be done in both languages.
+
+  4. The Java Testbench reports an exception from a test as the reflection
+     wrapper, InvocationTargetException, rather than the exception the test
+     threw.

@@ -1,0 +1,130 @@
+#!/usr/bin/env -S python3 -B
+# -*- mode: python; coding: utf-8; python-indent-offset: 2; indent-tabs-mode: nil -*-
+"""
+javac - build component for Java namespaces
+
+Compiles the .java files of authored/<namespace dir> with javac, and stages
+a jar named after the project, scratchpad/made/<namespace>/<project>.jar.
+The jar holds the compiled classes and, beside each class, its source, for
+an IDE or debugger to show. When the namespace dir holds a
+MANIFEST.MF, it is the jar's manifest; a Main-Class line there makes the jar
+runnable with 'java -jar'.
+
+The classes are compiled to scratchpad/build/<namespace>/class, which is
+emptied first, so a class whose source was removed does not linger. The jar
+is written with a fixed time on each entry, so the same classes give the
+same jar, and promote copies it only when it changed.
+
+build runs this from the developer directory, with NAMESPACE and
+NAMESPACE_DIR on the environment.
+
+Usage: javac <command>
+  help | -h | --help   print this message (also printed when given no arguments)
+  all                  compile and stage the jar
+  clean                remove the staged jar and the build directory
+"""
+
+import sys ,os ,re ,shutil ,subprocess ,zipfile
+from pathlib import Path
+
+ENTRY_TIME = (1980 ,1 ,1 ,0 ,0 ,0)
+PACKAGE_PATTERN = re.compile(r"^\s*package\s+([\w.]+)\s*;" ,re.MULTILINE)
+
+
+def package_dirpr(filep__source):
+  """The package of a .java file as a relative directory path, '' when it has none."""
+  match = PACKAGE_PATTERN.search(Path(filep__source).read_text(encoding="utf-8" ,errors="replace"))
+  return match.group(1).replace("." ,"/") if match else ""
+
+def find_source(dirp__source):
+  return sorted(p for p in Path(dirp__source).rglob("*.java") if p.is_file())
+
+def compile_source(list__source ,dirp__class):
+  """Runs javac; returns its exit status."""
+  if dirp__class.exists(): shutil.rmtree(dirp__class)
+  dirp__class.mkdir(parents=True)
+  command = ["javac" ,"-Xlint:deprecation" ,"-g" ,"-encoding" ,"UTF-8" ,"-d" ,str(dirp__class)]
+  return subprocess.run(command + [str(p) for p in list__source]).returncode
+
+def entry_write(jar ,name ,data):
+  info = zipfile.ZipInfo(name ,ENTRY_TIME)
+  info.compress_type = zipfile.ZIP_DEFLATED
+  info.external_attr = 0o644 << 16
+  jar.writestr(info ,data)
+
+def jar_write(filep__jar ,dirp__class ,list__source ,filep__manifest):
+  """Writes the jar: the manifest first, as the jar tool does, then each
+  class and each source, in sorted order."""
+  if filep__manifest is not None and filep__manifest.is_file():
+    manifest = filep__manifest.read_bytes()
+    if not manifest.endswith(b"\n"): manifest += b"\n"
+  else:
+    manifest = b"Manifest-Version: 1.0\n"
+  entry = {}
+  for p in dirp__class.rglob("*"):
+    if p.is_file(): entry[p.relative_to(dirp__class).as_posix()] = p
+  for p in list__source:
+    dirpr = package_dirpr(p)
+    entry[(dirpr + "/" if dirpr else "") + p.name] = p
+  filep__jar.parent.mkdir(parents=True ,exist_ok=True)
+  filep__temporary = filep__jar.with_name(filep__jar.name + ".temporary")
+  with zipfile.ZipFile(filep__temporary ,"w") as jar:
+    entry_write(jar ,"META-INF/MANIFEST.MF" ,manifest)
+    for name in sorted(entry):
+      entry_write(jar ,name ,entry[name].read_bytes())
+  os.replace(filep__temporary ,filep__jar)
+  return len(entry)
+
+def build(namespace ,namespace_dir ,project):
+  """Returns (status ,message)."""
+  dirp__source = Path("authored") / namespace_dir
+  list__source = find_source(dirp__source)
+  if not list__source:
+    return 1 ,f"no .java files in {dirp__source}"
+  dirp__class = Path("scratchpad") / "build" / namespace / "class"
+  status = compile_source(list__source ,dirp__class)
+  if status != 0:
+    return status ,f"javac failed for {dirp__source}"
+  filep__jar = Path("scratchpad") / "made" / namespace / (project + ".jar")
+  n = jar_write(filep__jar ,dirp__class ,list__source ,dirp__source / "MANIFEST.MF")
+  return 0 ,f"staged {filep__jar} ({n} entries, {len(list__source)} sources)"
+
+def clean(namespace ,project):
+  removed = []
+  for p in (Path("scratchpad") / "made" / namespace / (project + ".jar") ,Path("scratchpad") / "build" / namespace):
+    if p.is_dir():
+      shutil.rmtree(p); removed.append(str(p))
+    elif p.exists():
+      p.unlink(); removed.append(str(p))
+  return removed
+
+
+def print_help():
+  print(__doc__.strip())
+  return 0
+
+def CLI(argv=None):
+  if argv is None: argv = sys.argv[1:]
+  if not argv or argv[0] in ("help" ,"-h" ,"--help"): return print_help()
+  namespace = os.environ.get("NAMESPACE")
+  namespace_dir = os.environ.get("NAMESPACE_DIR")
+  project = os.environ.get("PROJECT")
+  if not namespace or not namespace_dir or not project:
+    print("javac: error: NAMESPACE, NAMESPACE_DIR and PROJECT must be set; run it through build." ,file=sys.stderr)
+    return 1
+  command = argv[0]
+  if command == "all":
+    status ,message = build(namespace ,namespace_dir ,project)
+    print(f"javac: {message}" ,file=sys.stderr if status else sys.stdout)
+    return status
+  if command == "clean":
+    removed = clean(namespace ,project)
+    for p in removed: print(f"javac: removed {p}")
+    if not removed: print(f"javac: nothing to clean for {namespace}")
+    return 0
+  print(f"javac: error: unknown command '{command}'." ,file=sys.stderr)
+  print_help()
+  return 1
+
+if __name__ == "__main__":
+  sys.exit(CLI())

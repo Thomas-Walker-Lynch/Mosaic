@@ -1,0 +1,8 @@
+# The Python tests, in the order test_all runs them, from the bottom of Mosaic up.
+# Each name is a program, run as '<name>.py run'; it passes when it exits with status 0.
+smoke
+Quantifier
+Logger
+IO
+Testbench
+example

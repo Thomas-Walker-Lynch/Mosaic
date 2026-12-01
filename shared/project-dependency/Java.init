@@ -1,0 +1,25 @@
+# -*- mode: sh; sh-shell: bash; -*-
+# init files are bash script
+
+# Java.init
+# --------------------------------------------------------------------------------
+# Put the project's JDK at the front of PATH and set JAVA_HOME, when the JDK
+# is linked here. Without the link, the system's javac and java are used.
+#
+# The test is that javac and java are executable files; running them would
+# start a JVM, which is too slow for a file every role setup sources.
+# Installation notes are in Java.org beside this file.
+
+jdk_dp="$REPO_HOME/shared/project-dependency/jdk-23.0.1"
+if [[ -x "$jdk_dp/bin/javac" && -x "$jdk_dp/bin/java" ]]; then
+  JAVA_HOME="$jdk_dp"
+  PATH="$JAVA_HOME/bin:$PATH"
+  export JAVA_HOME
+elif [[ "$ROLE" == "administrator" ]]; then
+  if command -v javac >/dev/null 2>&1; then
+    echo "Java.init: no JDK at $jdk_dp; using the system javac"
+  else
+    echo "Java.init: no JDK at $jdk_dp, and no javac on PATH; see Java.org"
+  fi
+fi
+unset jdk_dp

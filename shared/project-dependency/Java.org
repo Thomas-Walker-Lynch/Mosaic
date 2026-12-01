@@ -1,0 +1,40 @@
+#+TITLE: Java Installation Guide
+#+AUTHOR: Project Administrator
+
+The Java half of Mosaic is compiled with javac and run with java. Java.init, beside this file, uses the JDK linked here as jdk-23.0.1 when there is one, and otherwise leaves the system's javac and java on PATH. Mosaic was last built with JDK 23.0.1 and with OpenJDK 21; it uses nothing newer than Java 11.
+
+Mosaic has no other Java dependency. Earlier versions logged through slf4j and logback; Mosaic_Logger now writes its log file itself.
+
+* 1. Download and extract the JDK beside the project
+
+Download the Linux/x64 tar.gz of OpenJDK 23.0.1 from the archive of OpenJDK releases, https://jdk.java.net/archive/, into the directory holding the project, then, there:
+
+#+begin_src bash
+tar -xzf openjdk-23.0.1_linux-x64_bin.tar.gz
+#+end_src
+
+This makes the sibling directory jdk-23.0.1. Nothing is written to the system.
+
+A JDK already on the machine serves as well, such as one in an older project's tool_shared/third_party directory: move it to sit beside the project, or link to it from there.
+
+* 2. Link it into the project
+
+#+begin_src bash
+cd $REPO_HOME/shared/project-dependency
+ln -s project/jdk-23.0.1 jdk-23.0.1
+#+end_src
+
+The word project in the link target is literal: it is the link to the directory holding this project and its siblings.
+
+* 3. Check
+
+Take on a role again, so that Java.init runs, then:
+
+#+begin_src bash
+echo $JAVA_HOME
+javac -version
+#+end_src
+
+* A different version
+
+For another JDK, change the directory name in Java.init, and the !jdk-23.0.1 line in .gitignore here.

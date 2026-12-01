@@ -1,7 +1,33 @@
-#note also the .gitignore files in the tool and developer directories and any
-# other directory that might have one.
 
-#*#
+# no archive or temporary files
+*.tar
+*.tgz
+*.zip
+*.
+temp.*
+**/scratchpad/*
+!**/scratchpad/.gitignore
+*.patch
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.ipynb_checkpoints/
+.pytest_cache/
+
+# C / compiled artifacts
+*.o
+*.a
+*.out
+*.so
+
+# OS and editor backup files
 *~
-a.out
+*.bak
+*.swp
+.DS_Store
+
+# Mosaic
 .gradle/

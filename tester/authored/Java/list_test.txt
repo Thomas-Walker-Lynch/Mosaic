@@ -1,0 +1,15 @@
+# The Java tests, in the order test_all runs them, from the bottom of Mosaic up.
+# Each name is a class with a main; it passes when it exits with status 0.
+# TestClasses_0, TestClasses_1 and TestClasses_2 are classes the Dispatcher
+# tests reach into, not tests.
+smoke
+Logger
+Util
+IO
+Testbench
+MockClass_0
+IsPrimitive
+Dispatcher_0
+Dispatcher_1
+Dispatcher_2
+Dispatcher_3

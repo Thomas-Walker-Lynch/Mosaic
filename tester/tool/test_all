@@ -1,0 +1,210 @@
+#!/usr/bin/env -S python3 -B
+# -*- mode: python; coding: utf-8; python-indent-offset: 2; indent-tabs-mode: nil -*-
+"""
+test_all
+
+Runs Mosaic's regression tests against the promoted work product in
+consumer/: the Java tests against consumer/Java/Mosaic.jar, and the Python
+tests against the Mosaic package in consumer/Python. Each test is a program,
+and passes when it exits with status 0. The tests of each language run in
+the order given by the list_test.txt beside them, from the bottom of Mosaic
+up, so the first failure is usually nearest the fault.
+
+The Java tests are compiled onto tester/scratchpad/Java first. Tests that
+fail through Mosaic's own Testbench write their output and tracebacks to
+the test log, tester/scratchpad/Mosaic_log.txt.
+
+Usage: test_all <command> [language ...]
+  help | -h | --help   print this message (also printed when given no arguments)
+  list [language ...]  list the tests, in the order run runs them
+  run [language ...]   run the tests: a line for each, the output of each that
+                       failed, and a summary; exit 0 only when every test passed
+  language is Java or Python; given none, both.
+"""
+
+import sys ,os ,shutil ,subprocess
+from pathlib import Path
+
+SETUP_MUST_BE = "tester/tool/setup"
+LANGUAGE_LIST = ("Java" ,"Python")
+TAG_WIDTH = 10
+
+
+class Test:
+  def __init__(self ,language ,name):
+    self.language = language
+    self.name = name
+    self.status = None
+    self.output = ""
+
+  def label(self):
+    return f"{self.language}/{self.name}"
+
+
+# ----------------------------------------
+# finding the tests
+
+def list__test_name(dirp__test):
+  """The names in list_test.txt, one to a line; '#' starts a comment."""
+  result = []
+  for line in (dirp__test / "list_test.txt").read_text(encoding="utf-8").splitlines():
+    name = line.split("#" ,1)[0].strip()
+    if name: result.append(name)
+  return result
+
+def list__test(dirpa__tester ,language_list):
+  result = []
+  for language in language_list:
+    for name in list__test_name(dirpa__tester / "authored" / language):
+      result.append(Test(language ,name))
+  return result
+
+def list__missing(dirpa__tester ,list__test_given):
+  """Problems that stop a run before it starts: a listed test without its
+  source, or a work product that was not promoted."""
+  problem = []
+  dirpa__consumer = dirpa__tester.parent / "consumer"
+  language_set = {t.language for t in list__test_given}
+  if "Java" in language_set and not (dirpa__consumer / "Java" / "Mosaic.jar").is_file():
+    problem.append("consumer/Java/Mosaic.jar is missing; build and promote in the developer role")
+  if "Python" in language_set and not (dirpa__consumer / "Python" / "Mosaic" / "__init__.py").is_file():
+    problem.append("consumer/Python/Mosaic is missing; build and promote in the developer role")
+  suffix = {"Java": ".java" ,"Python": ".py"}
+  for t in list__test_given:
+    filep = dirpa__tester / "authored" / t.language / (t.name + suffix[t.language])
+    if not filep.is_file():
+      problem.append(f"{t.label()} is listed, but {filep.relative_to(dirpa__tester)} does not exist")
+  return problem
+
+
+# ----------------------------------------
+# running the tests
+
+def Java_compile(dirpa__tester):
+  """Compiles every Java test source onto the scratchpad. Returns (status ,
+  output ,source count)."""
+  dirpa__class = dirpa__tester / "scratchpad" / "Java" / "class"
+  if dirpa__class.exists(): shutil.rmtree(dirpa__class)
+  dirpa__class.mkdir(parents=True)
+  list__source = sorted(str(p) for p in (dirpa__tester / "authored" / "Java").glob("*.java"))
+  jar = dirpa__tester.parent / "consumer" / "Java" / "Mosaic.jar"
+  completed = subprocess.run(
+    ["javac" ,"-g" ,"-encoding" ,"UTF-8" ,"-cp" ,str(jar) ,"-d" ,str(dirpa__class)] + list__source
+    ,stdout=subprocess.PIPE ,stderr=subprocess.STDOUT ,text=True
+  )
+  return completed.returncode ,completed.stdout ,len(list__source)
+
+def command_and_environment(dirpa__tester ,test):
+  dirpa__consumer = dirpa__tester.parent / "consumer"
+  environment = os.environ.copy()
+  if test.language == "Java":
+    class_path = os.pathsep.join([
+      str(dirpa__tester / "scratchpad" / "Java" / "class")
+      ,str(dirpa__consumer / "Java" / "Mosaic.jar")
+    ])
+    return ["java" ,"-cp" ,class_path ,test.name] ,environment
+  python_path = [str(dirpa__consumer / "Python")]
+  if environment.get("PYTHONPATH"): python_path.append(environment["PYTHONPATH"])
+  environment["PYTHONPATH"] = os.pathsep.join(python_path)
+  filep = dirpa__tester / "authored" / "Python" / (test.name + ".py")
+  return [sys.executable ,"-B" ,str(filep) ,"run"] ,environment
+
+def run_test(dirpa__tester ,test):
+  """Runs one test program from the tester directory, with its stdout and
+  stderr together, and records its status and output on test."""
+  command ,environment = command_and_environment(dirpa__tester ,test)
+  completed = subprocess.run(
+    command ,cwd=str(dirpa__tester) ,env=environment ,stdin=subprocess.DEVNULL
+    ,stdout=subprocess.PIPE ,stderr=subprocess.STDOUT ,text=True ,errors="replace"
+  )
+  test.status = completed.returncode
+  test.output = completed.stdout
+  return test
+
+
+# ----------------------------------------
+# command line
+
+def print_indented(text):
+  for line in text.rstrip("\n").splitlines():
+    print(f"      | {line}")
+
+def run_all(dirpa__tester ,language_list):
+  """The person-facing run: prints the log, returns the exit status."""
+  list__test_given = list__test(dirpa__tester ,language_list)
+  print(f"test_all run   in {dirpa__tester}")
+  problem = list__missing(dirpa__tester ,list__test_given)
+  if problem:
+    for p in problem: print(f"  {'error':<{TAG_WIDTH}}{p}")
+    print("nothing was run.")
+    return 1
+
+  count_not_run = 0
+  if "Java" in language_list:
+    status ,output ,count = Java_compile(dirpa__tester)
+    if status != 0:
+      print(f"  {'error':<{TAG_WIDTH}}the Java tests did not compile")
+      print_indented(output)
+      count_not_run = sum(1 for t in list__test_given if t.language == "Java")
+      list__test_given = [t for t in list__test_given if t.language != "Java"]
+    else:
+      print(f"  {'compiled':<{TAG_WIDTH}}Java  ({count} sources onto scratchpad/Java/class)")
+
+  count_passed = 0
+  count_failed = 0
+  for test in list__test_given:
+    run_test(dirpa__tester ,test)
+    if test.status == 0:
+      count_passed += 1
+      print(f"  {'passed':<{TAG_WIDTH}}{test.label()}")
+    else:
+      count_failed += 1
+      print(f"  {'failed':<{TAG_WIDTH}}{test.label()}  (exit status {test.status})")
+      print_indented(test.output)
+
+  print("summary:")
+  print(f"  {count_passed:>4}  tests passed")
+  print(f"  {count_failed:>4}  tests failed")
+  if count_not_run:
+    print(f"  {count_not_run:>4}  Java tests not run, as they did not compile")
+  filep__log = dirpa__tester / "scratchpad" / "Mosaic_log.txt"
+  if count_failed and filep__log.is_file():
+    print(f"  test log: {filep__log.relative_to(dirpa__tester)}")
+  is__all_passed = count_failed == 0 and count_not_run == 0 and count_passed > 0
+  return 0 if is__all_passed else 1
+
+def print_help():
+  print(__doc__.strip())
+  return 0
+
+def CLI(argv=None):
+  if argv is None: argv = sys.argv[1:]
+  if not argv or argv[0] in ("help" ,"-h" ,"--help"): return print_help()
+
+  setup = os.environ.get("SETUP" ,"")
+  repo_home = os.environ.get("REPO_HOME")
+  if setup != SETUP_MUST_BE or not repo_home:
+    print(f"Error: run test_all in the tester role, './setup tester'; SETUP is '{setup}'." ,file=sys.stderr)
+    return 1
+  dirpa__tester = Path(repo_home) / "tester"
+  os.chdir(dirpa__tester)
+
+  command ,rest = argv[0] ,argv[1:]
+  unknown = [r for r in rest if r not in LANGUAGE_LIST]
+  if unknown:
+    print(f"Error: unknown language '{unknown[0]}'; the languages are {' and '.join(LANGUAGE_LIST)}." ,file=sys.stderr)
+    return 1
+  language_list = [l for l in LANGUAGE_LIST if l in rest] if rest else list(LANGUAGE_LIST)
+
+  if command == "list":
+    for t in list__test(dirpa__tester ,language_list): print(t.label())
+    return 0
+  if command == "run":
+    return run_all(dirpa__tester ,language_list)
+
+  print(f"Error: unknown command '{command}'." ,file=sys.stderr)
+  print_help()
+  return 1
+
+if __name__ == "__main__":
+  sys.exit(CLI())
