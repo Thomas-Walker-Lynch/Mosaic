@@ -1,32 +1,38 @@
 #+TITLE: Java Installation Guide
 #+AUTHOR: Project Administrator
 
-The Java half of Mosaic is compiled with javac and run with java. Java.init, beside this file, uses the JDK linked here as jdk-23.0.1 when there is one, and otherwise leaves the system's javac and java on PATH. Mosaic was last built with JDK 23.0.1 and with OpenJDK 21; it uses nothing newer than Java 11.
+The Java half of Mosaic is compiled with javac and run with java. It uses nothing newer than Java 11, and nothing outside the JDK. Java.init, beside this file, uses the JDK linked here as jdk when there is one, and otherwise leaves the system's javac and java on PATH. It was last built with Eclipse Temurin JDK 25.0.5.1, a build of OpenJDK 25, the long term support release.
 
-Mosaic has no other Java dependency. Earlier versions logged through slf4j and logback; Mosaic_Logger now writes its log file itself.
+* 1. Download the JDK beside the project
 
-* 1. Download and extract the JDK beside the project
+The JDK sits in the directory holding the project and its siblings, so one copy serves every project that links it. Nothing is written to the system.
 
-Download the Linux/x64 tar.gz of OpenJDK 23.0.1 from the archive of OpenJDK releases, https://jdk.java.net/archive/, into the directory holding the project, then, there:
+Adoptium's API describes each Temurin release, so the download can be checked against the checksum it publishes. These commands need curl and jq:
 
 #+begin_src bash
-tar -xzf openjdk-23.0.1_linux-x64_bin.tar.gz
+cd $REPO_HOME/..
+curl -sL "https://api.adoptium.net/v3/assets/latest/25/hotspot?architecture=x64&image_type=jdk&os=linux&vendor=eclipse" > jdk25.json
+name=$(jq -r '.[0].binary.package.name' jdk25.json)
+jq -r '.[0].binary.package | "\(.checksum)  \(.name)"' jdk25.json > jdk25.sha256
+curl -L -o "$name" "$(jq -r '.[0].binary.package.link' jdk25.json)"
+curl -L -o "$name.sig" "$(jq -r '.[0].binary.package.signature_link' jdk25.json)"
+sha256sum -c jdk25.sha256
+tar -xzf "$name"
+jq -r '.[0].release_name' jdk25.json
 #+end_src
 
-This makes the sibling directory jdk-23.0.1. Nothing is written to the system.
+The metadata is read once and the file it names is downloaded, so the checksum and the file belong to the same release. The checksum catches a damaged download. It comes from the same server as the file, so it does not catch a tampered one; for that, check the signature with gpg --verify "$name.sig" "$name", after importing Adoptium's key as their GPG verification page describes.
 
-A JDK already on the machine serves as well, such as one in an older project's tool_shared/third_party directory: move it to sit beside the project, or link to it from there.
+The last line prints the release name, which is the name of the directory the archive unpacks to, such as jdk-25.0.5.1+2.
 
 * 2. Link it into the project
 
 #+begin_src bash
 cd $REPO_HOME/shared/project-dependency
-ln -s project/jdk-23.0.1 jdk-23.0.1
+ln -s project/jdk-25.0.5.1+2 jdk
 #+end_src
 
-The word project in the link target is literal: it is the link to the directory holding this project and its siblings.
-
-The link is not tracked: .gitignore here ignores it. Each clone makes its own, after the JDK is installed beside the project.
+The word project in the link target is literal: it is the link to the directory holding this project and its siblings. The link is not tracked: .gitignore here ignores it. Each clone makes its own.
 
 * 3. Check
 
@@ -37,6 +43,10 @@ echo $JAVA_HOME
 javac -version
 #+end_src
 
-* A different version
+* Another JDK
 
-For another JDK, change the directory name in Java.init, and the name of the link made in step 2.
+Download it beside the project in the same way, and point the link at it:
+
+#+begin_src bash
+ln -sfn project/<its directory> $REPO_HOME/shared/project-dependency/jdk
+#+end_src
