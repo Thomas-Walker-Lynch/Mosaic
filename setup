@@ -9,6 +9,13 @@ import tempfile
 
 PROJECT_ROLES = ["administrator", "consumer", "developer", "tester"]
 
+# The administrator administers the project as a whole: git, and the passes
+# handed to the project, are run from the top of the project. So the
+# administrator's shell starts in $REPO_HOME, while every other role's starts
+# in its own directory. The administrator's tools and setup are still in
+# administrator/tool.
+ROLE_WORKING_AT_REPO_HOME = {"administrator"}
+
 # Role shells stack: setup run inside a role shell starts a shell in the new
 # role, and exiting it returns to the shell it was started from. A loop
 # through setup, such as one started from ~/.bashrc, is stopped at this depth.
@@ -66,6 +73,7 @@ def main():
     role_home = os.path.join(repo_home, role)
     tool_dir = os.path.join(role_home, "tool")
     setup_file = os.path.join(role, "tool", "setup")
+    work_dir = repo_home if role in ROLE_WORKING_AT_REPO_HOME else role_home
 
     env["ROLE"] = role
     env["ROLE_HOME"] = role_home
@@ -87,9 +95,9 @@ def main():
         'if [[ -f "shared/authored/setup" ]]; then source "shared/authored/setup"; fi',
         '# the role tool directory is searched before everything the shared setup added',
         f'PATH="{tool_dir}:$PATH"; export PATH',
-        f'cd "{role}"',
-        'if [[ -f "tool/setup" ]]; then',
-        '    source "tool/setup"',
+        f'cd "{work_dir}"',
+        f'if [[ -f "{role_home}/tool/setup" ]]; then',
+        f'    source "{role_home}/tool/setup"',
         f'    echo "in environment: {setup_file}"',
         'else',
         f'    echo "not found: {setup_file}"',
