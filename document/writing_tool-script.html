@@ -24,7 +24,7 @@
     <RT·article>
       <RT·title
         author="RT"
-        date="2026-10-09"
+        date="2026-12-10"
         title="Writing a tool script">
       </RT·title>
 
@@ -33,7 +33,7 @@
       <h1>Purpose</h1>
 
       <p>
-        A tool is a script a person runs from a role setup to do work on files. This document gives the conventions for how an RT tool presents itself on the command line, reports what it does, and changes files safely. It complements <RT·code>RT-code-format.html</RT·code>, which covers identifier names, layout, and the separation of the <RT·code>CLI()</RT·code> function from the work functions. Those rules apply here and are not repeated.
+        A tool is a script a person runs from a role setup to do work on files. This document gives the conventions for how an RT tool presents itself on the command line, reports what it does, and changes files safely. It complements two documents of the RT-Style project: <RT·code>naming.html</RT·code>, which covers names, and <RT·code>RT-code-format.html</RT·code>, which covers layout and the separation of the <RT·code>CLI()</RT·code> function from the work functions. Those rules apply here and are not repeated.
       </p>
 
       <p>
@@ -143,6 +143,11 @@
         Errors are logged on their own lines with the tag <RT·code>error</RT·code>, the tool carries on with the remaining files, and the exit status is nonzero when any error occurred. Errors in the command line itself are printed to standard error before any work starts.
       </p>
 
+      <h2>The CLI prints the log</h2>
+      <p>
+        The log is printed by the tool's person-facing part, its <RT·code>CLI()</RT·code> function, not by the work functions. A work function says what it did through what it returns, or through an output function it is given, which prints nothing unless its caller passes one that does. A program that includes the tool as a module then calls the work functions without their output, and one work function calls another without the second's log appearing inside the first's.
+      </p>
+
       <h1>Walking directories</h1>
 
       <p>
@@ -160,7 +165,7 @@
       </p>
 
       <p>
-        An absolute path written into a file is correct for only one view of the file system. Under the subu arrangement, the master user reaches a sub-user's files through a mapped mount at a different absolute path from the one the sub-user sees. A path recorded by one of them is then unreadable, or points somewhere else, for the other. A relative path is resolved from wherever the file is reached, so it is correct in every view.
+        An absolute path written into a file is correct for only one view of the file system. Under Account-Tree, the master account reaches a child account's files through a mapped mount at a different absolute path from the one the child account sees. A path recorded by one of them is then unreadable, or points somewhere else, for the other. A relative path is resolved from wherever the file is reached, so it is correct in every view.
       </p>
 
       <h1>Changing files safely</h1>
@@ -241,7 +246,12 @@
         import sys ,os
         from pathlib import Path
 
-        def work(dirpa_root ,recursive ,preview):
+        def silent(text=""):
+          "an output function that prints nothing"
+          pass
+
+        def work(dirpa_root ,recursive ,preview ,out=silent):
+          "the work; each log line goes to out, which the CLI makes print"
           ...
 
         def print_help():
@@ -260,6 +270,7 @@
 
           command ,rest = argv[0] ,argv[1:]
           ...
+          return work(dirpa_root ,recursive ,preview ,out=print)
 
         if __name__ == "__main__":
           sys.exit(CLI())

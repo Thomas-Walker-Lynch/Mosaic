@@ -24,7 +24,7 @@
     <RT·article>
       <RT·title 
         author="Thomas Walker Lynch" 
-        date="2026-03-09" 
+        date="2026-12-10" 
         title="Product development roles and workflow">
       </RT·title>
 
@@ -46,7 +46,7 @@
         > ./setup consumer
       </RT·code>
 
-      <p>This will run a new shell with the proper environment setting. It is common for a person to have multiple shells, terminal sessions, or IDEs open, each running under a different role environment.  Development and tests is a common pair, though tests are intended to be production tests. The developer has an <RT·code>experiment</RT·code> directory for experiments.
+      <p>This will run a new shell with the proper environment setting. It is common for a person to have multiple shells, terminal sessions, or IDEs open, each running under a different role environment; the chapter "A shell for each role" gives an arrangement that works. Development and tests are a common pair, though tests are intended to be production tests. The developer has an <RT·code>experiment</RT·code> directory for experiments.
       </p>
 
       <h3>Administrator role</h3>
@@ -54,14 +54,14 @@
       <ol>
         <li>Set up the project directory and keep it in sync with the Harmony skeleton.</li>
         <li>Maintain role environments (apart from role-specific <RT·code>tool/setup</RT·code> files).</li>
-        <li>Install and maintain shared and third_party tools, addressing issues with the project workflow. Note that the term "third_party" encompasses any software not authored within this specific project.</li>
+        <li>Install and maintain the shared tools and the project dependencies, addressing issues with the project workflow. A project dependency is any software the project uses but did not author; it is installed beside the project and linked in under <RT·code>shared/project-dependency</RT·code> (see <RT·code>administrator/document/how-to_add-project-dependency.html</RT·code>).</li>
       </ol>
 
       <h3>Developer role</h3>
       <p>Responsibilities and Boundaries:</p>
       <ol>
         <li>Write and modify <RT·code>authored/</RT·code> source.</li>
-        <li>Run builds and place artifacts in <RT·code>scratchpad/made</RT·code>, then execute the <RT·code>promote write</RT·code> script to copy artifacts to <RT·code>consumer/made</RT·code> for testing.</li>
+        <li>Run builds and place artifacts in <RT·code>scratchpad/made</RT·code>, then execute the <RT·code>promote write</RT·code> script to copy artifacts to <RT·code>consumer/</RT·code> for testing.</li>
         <li>Run experiments in <RT·code>experiment/</RT·code>. These experiments can sometimes be promoted to formal tests, but there is no requirement to do so. The developer role should not blur into the tester role; experiments are informal, whereas tests are formal and retained.</li>
         <li><strong>Strict Boundary:</strong> A developer never writes into the <RT·code>tester/</RT·code> directory. Instead, a developer adds tests to <RT·code>developer/experiment/</RT·code> and offers to share them.</li>
       </ol>
@@ -69,7 +69,7 @@
       <h3>Tester role</h3>
       <p>Responsibilities and Boundaries:</p>
       <ol>
-        <li>Evaluate candidates under <RT·code>consumer/made/</RT·code> and run regression suites to confirm:
+        <li>Evaluate candidates under <RT·code>consumer/</RT·code> and run regression suites to confirm:
           <ul>
             <li>That the code does not crash.</li>
             <li>That consumers do not have a bad experience.</li>
@@ -84,14 +84,14 @@
       <p>Responsibilities:</p>
       <ol>
         <li>Act as the end-user simulation environment.</li>
-        <li>Consume and deploy artifacts exclusively from the <RT·code>consumer/made/</RT·code> target.</li>
+        <li>Consume and deploy artifacts exclusively from the <RT·code>consumer/</RT·code> target.</li>
         <li>Never author or modify code; strictly run local builds or deployments for architecture-specific testing.</li>
         <li>Report issues. (Anyone can report an issue, and consumers regularly do).</li>
       </ol>
 
       <h2>External roles</h2>
       <p>
-        These roles drive the project forward but do not have a dedicated <RT·code>setup &lt;role&gt;</RT·code> workspace, as they do not directly build or test the code in that capacity. If these individuals need to interface with the code, they simply put on a workspace role hat, such as administer, developer, tester, or consumer.
+        These roles drive the project forward but do not have a dedicated <RT·code>setup &lt;role&gt;</RT·code> workspace, as they do not directly build or test the code in that capacity. If these individuals need to interface with the code, they simply put on a workspace role hat, such as administrator, developer, tester, or consumer.
       </p>
 
       <h3>Product manager</h3>
@@ -123,10 +123,40 @@
 
       <h1>Promotion mechanics</h1>
       <p>
-        Building and promotion are separate activities. The developer compiles and places files in <RT·code>developer/scratchpad/made</RT·code>. The developer then runs <RT·code>promote write</RT·code> to transfer those files to <RT·code>consumer/made</RT·code>. 
+        Building and promotion are separate activities. The developer compiles and places files in <RT·code>developer/scratchpad/made</RT·code>. The developer then runs <RT·code>promote write</RT·code> to transfer those files to <RT·code>consumer/</RT·code>. 
       </p>
       <p>
-        The <RT·code>consumer/made</RT·code> directory is strictly an untracked deployment target. No tools are permitted to rebuild during promotion, and no builds are run directly inside the consumer made directory.
+        The <RT·code>consumer/</RT·code> directory is strictly an untracked deployment target. No tools are permitted to rebuild during promotion, and no builds are run directly inside the consumer made directory.
+      </p>
+
+      <h1>A shell for each role</h1>
+
+      <p>
+        A Harmony project is worked on through its roles, each entered with <RT·code>./setup &lt;role&gt;</RT·code> from the top of the project, <RT·code>$REPO_HOME</RT·code>. When one person wears every hat, the work of all the roles runs side by side, at one keyboard. Whatever the editor, the arrangement that works is a shell for each role, kept open for the whole session, each in its role's own directory:
+      </p>
+
+      <ol>
+        <li><RT·term>administrator</RT·term>, in <RT·code>$REPO_HOME</RT·code>: <RT·code>git</RT·code>, such as <RT·code>git commit</RT·code>, and the passes handed to the project, each of which applies its patch and makes any change to the project's data (see <RT·code>handing-over-work_numbered-pass.html</RT·code>).</li>
+        <li><RT·term>developer</RT·term>, in <RT·code>$REPO_HOME/developer</RT·code>: <RT·code>build</RT·code> and <RT·code>promote</RT·code>.</li>
+        <li><RT·term>tester</RT·term>, in <RT·code>$REPO_HOME/tester</RT·code>: the tests, run on what was promoted to <RT·code>consumer</RT·code>.</li>
+        <li>a shell under no role, in <RT·code>$REPO_HOME/scratchpad</RT·code>, for running the installed program as its users do.</li>
+        <li>a root shell, in a terminal of its own, outside the editor, for installing what was promoted to <RT·code>consumer</RT·code>.</li>
+      </ol>
+
+      <p>
+        Partitioned so, each shell's history holds one kind of work. The administrator's is the project's git history in the making; the developer's is builds; the tester's is test runs. <RT·code>history</RT·code> in a shell, or searching back through its input, finds the command wanted among others of its kind, and reads as a log of that role's part of the session. A shell's working directory does not change, so every path typed in it is relative to the same place, and a command found in its history runs again as it did before.
+      </p>
+
+      <p>
+        Files handed to the project, such as a pass's patch and the program that applies it, are put in <RT·code>$REPO_HOME/scratchpad</RT·code>, which git ignores, so they never end up in the repository. The administrator runs a pass from the top of the project, <RT·code>./scratchpad/pass_&lt;N&gt; run</RT·code>, and the pass applies its own patch.
+      </p>
+
+      <p>
+        The root shell is kept out of the editor because root does not run code another account can change. Emacs runs under the developer's account, and loads that account's files as code each time it starts: its init file, and every package. Any of that code can send text to any buffer's process, so a root shell in a buffer would take input from code the account can change. A terminal of its own, entered with <RT·code>su</RT·code>, keeps root's input out of that code's reach.
+      </p>
+
+      <p>
+        <RT·code>developer/document/development-environment.html</RT·code> gives how the arrangement is set up in Emacs.
       </p>
 
     </RT·article>

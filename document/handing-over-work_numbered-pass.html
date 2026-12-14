@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <title>Handing over work in numbered passes</title>
+    <script>
+      {
+        let dirpr_library = null;
+        try{ dirpr_library = localStorage.getItem("RT.dirpr_library"); }catch(e){}
+        window.RT = window.RT || {};
+        RT.dirpr_library = RT.dirpr_library || dirpr_library || "https://style.ReasoningTechnology.com/Manuscript";
+        document.write('<script src="' + RT.dirpr_library + '/Core/RT-Manuscript_make.js"><\/script>');
+      }
+    </script>
+    <script>
+      window.RT.theme_preference('inverse_wheat');
+      window.RT.load('Layout/paginate');
+      window.RT.load('Layout/article_tech_ref');
+      window.RT.load('Element/theme_selector');
+    </script>
+  </head>
+  <body>
+    <RT·theme-selector></RT·theme-selector>
+    <RT·article>
+      <RT·title 
+        author="RT" 
+        date="2026-12-10" 
+        title="Handing over work in numbered passes">
+      </RT·title>
+
+      <RT·TOC level="1"></RT·TOC>
+
+      <h1>Purpose</h1>
+      <p>
+        Work made outside the project's checkout, by a collaborator, a person or an AI, working in a copy of it, is handed to the project in <RT·term>passes</RT·term>. A pass is one coherent change, numbered in the order it was made, that the administrator can read before anything changes, apply with one command, and take back with git. This document gives what a pass holds, how it is run, and how one is made.
+      </p>
+      <p>
+        The administrator is not made to commit between passes. Several passes can be applied, built and tested before one commit, or none, as suits the work; so the pass program cannot learn from git whether the checkout is as the collaborator left it, and it checks that another way, by time and by content (see What the pass program checks).
+      </p>
+
+      <h1>What a pass holds</h1>
+      <ol>
+        <li><RT·code>pass_&lt;N&gt;.patch</RT·code> : the change to the project's files, documents included, as <RT·code>git diff</RT·code> makes it.</li>
+        <li><RT·code>pass_&lt;N&gt;</RT·code> : the <RT·term>pass program</RT·term>. It checks that it is run where it belongs and on the checkout the pass was made against, applies the patch, makes any change a patch cannot, such as one to a database the program keeps, and says what is left to do. What it acts on, such as the database's path, is built in.</li>
+      </ol>
+      <p>
+        A document can also be sent whole, when the administrator wants to read it as it will stand rather than as a change; one sent so is not in the patch.
+      </p>
+      <p>
+        The number orders the passes: each patch is made against the project as the pass before it left it, and applies on that. A pass sent and not yet run can be replaced by another; once run, a correction is a new pass. A pass that takes the place of passes never run goes on the pass before them, and says so: pass 72 taking the place of passes 70 and 71 goes on pass 69.
+      </p>
+      <p>
+        The project keeps a <RT·term>pass mark</RT·term>: a file holding the line <RT·code>PASS = &lt;N&gt;</RT·code>, the number of the last pass applied, which each pass's patch sets to its own. A project whose version is printed carries it there, as Jizo's <RT·code>Version.py</RT·code> does, so the version the installed program prints says which pass it is. Harmony carries it as the last number of its line in <RT·code>shared/tool/version</RT·code>, as <RT·code>v3.5.1</RT·code>, so a project brought up to date from the skeleton shows which pass of Harmony it has. The first pass a project receives adds the mark; as no pass ended before it, it makes no check of time.
+      </p>
+
+      <h1>Where the files go</h1>
+      <p>
+        The patch and the pass program are put in <RT·code>$REPO_HOME/scratchpad</RT·code>. git ignores the scratchpad, so they never end up in the repository. A document sent whole goes straight to its place in the project, over the old copy.
+      </p>
+
+      <h1>Running a pass</h1>
+      <p>
+        In the administrator's shell, which <RT·code>./setup administrator</RT·code> leaves at the top of the project, <RT·code>$REPO_HOME</RT·code>:
+      </p>
+      <RT·code>
+        > ./scratchpad/pass_&lt;N&gt; preview
+        > ./scratchpad/pass_&lt;N&gt; run
+      </RT·code>
+      <p>
+        <RT·code>preview</RT·code> makes the checks, and says what <RT·code>run</RT·code> would do, changing nothing. <RT·code>run</RT·code> makes the checks, applies the patch, makes the change to the data, if the pass has one, sets the pass mark's modification time to the end of the pass, then lists, numbered, the steps left, which belong to other roles and so are not the pass program's to take:
+      </p>
+      <ol>
+        <li>Developer: <RT·code>build</RT·code> and <RT·code>promote write</RT·code>.</li>
+        <li>Tester: the tests.</li>
+        <li>Root, in its own terminal: the install, when the project installs.</li>
+        <li>Administrator: read <RT·code>git status</RT·code> and <RT·code>git diff</RT·code>, and commit when it suits.</li>
+      </ol>
+      <p>
+        <RT·code>git apply</RT·code> changes the working tree, not the history: the commit is the administrator's own, made after reading the change. It applies the whole patch or nothing, so a patch that does not fit changes no file. Given <RT·code>force</RT·code> as well, <RT·code>preview</RT·code> or <RT·code>run</RT·code> goes past the checks of time and content, naming what each found.
+      </p>
+
+      <h1>What the pass program checks</h1>
+      <p>
+        Before it changes anything, the pass program checks that the shell, the directory, and the checkout all belong to the project the pass was made for, and that the checkout is the one the pass was made against, and refuses, saying which check failed and how to put it right:
+      </p>
+      <ol>
+        <li><RT·code>REPO_HOME</RT·code> is set: a role has been taken on.</li>
+        <li><RT·code>PROJECT</RT·code> is the project the pass was made for, which is built in.</li>
+        <li>The current directory is <RT·code>$REPO_HOME</RT·code>.</li>
+        <li>The pass program itself is in <RT·code>$REPO_HOME/scratchpad</RT·code>.</li>
+        <li><RT·code>$REPO_HOME</RT·code> is the top of a git working tree.</li>
+        <li><RT·term>Order.</RT·term> The pass mark holds the number of the pass this one goes on, or this pass's own, when it was applied before. A pass skipped is found here, before the next is applied over it.</li>
+        <li><RT·term>Time.</RT·term> Each pass leaves the pass mark's modification time at the moment it ended, so every file of the working tree with a later time was changed since the last pass, by someone other than the collaborator. Each such file, tracked or untracked, but not one git ignores, is named with its time, and the pass refuses. A file the collaborator has been told of, and has seen as it now is, is listed in the pass with its sha256, and passed over while it still has that content. When the collaborator read the files from a commit, as one pushed to GitHub, the pass names the commit instead, and passes over each file that has the content it has there.</li>
+        <li><RT·term>Content.</RT·term> Each file the patch touches is to be as the collaborator had it before the pass, or as the pass leaves it, compared by sha256. Each that is neither is named, and the pass refuses. This catches a change the time check cannot, such as one whose time was set back by a copy that keeps times.</li>
+        <li>The patch applies, by <RT·code>git apply --check</RT·code>; or it was applied before, by <RT·code>git apply --reverse --check</RT·code>, and is not applied again. <RT·code>force</RT·code> does not go past this: a patch that does not fit is never applied.</li>
+      </ol>
+      <p>
+        The first four checks guard against a shell out of step with its directory. A role's shell carries its project's <RT·code>REPO_HOME</RT·code>, <RT·code>PATH</RT·code> and tools with it, so a person who takes on a role in one project and then changes into another, to fix something there, has a shell whose environment names one project while its directory is in the other. A pass run there would apply its patch to one checkout while the tools it names act on the other. Requiring the current directory to be <RT·code>$REPO_HOME</RT·code> catches that, and also a shell with no role taken on at all.
+      </p>
+      <p>
+        The checks of time and content guard against a pass made against a checkout that has since moved on. An earlier design required every tracked file to be committed, so that what the pass changed was exactly what <RT·code>git diff</RT·code> showed afterward; that forced a commit between passes, and refused the second of two passes applied without one. The time and content checks ask what that check was for, whether the collaborator saw the files the pass is made against, without making the administrator commit. A change refused by them is shown to the collaborator, who makes the pass again against it; or, when the change does not touch the pass, <RT·code>force</RT·code> goes past it.
+      </p>
+
+      <h1>The change to the data</h1>
+      <p>
+        A pass's change to data changes what git cannot take back, so it is written to be safe to run, and safe to run again:
+      </p>
+      <ol>
+        <li>It refuses while the program has the data open, as by taking the same lock the program takes.</li>
+        <li>It refuses data that is not in the state the pass expects, such as a database of another schema version, saying what it found.</li>
+        <li>Before it changes anything it makes a backup, named for the pass, beside the original, and keeps it. A database is copied through the database's own backup, not as a file.</li>
+        <li>It makes the whole change in one transaction, so an interruption leaves the data as it was.</li>
+        <li>Made before, it says so, and changes nothing.</li>
+        <li>Before a step that takes long, such as the backup of a large database, it says what it is starting, and how large the job is, so the person waiting knows it is working.</li>
+      </ol>
+      <p>
+        So a pass interrupted part way is run again: the patch, applied before, is passed over, and the change to the data is made, or found made.
+      </p>
+
+      <h1>Taking a pass back</h1>
+      <ol>
+        <li>Before the commit: <RT·code>git apply -R scratchpad/pass_&lt;N&gt;.patch</RT·code>, which takes this pass alone back, leaving earlier passes not yet committed in place. Several passes are taken back last first. <RT·code>git restore .</RT·code> takes back every change since the last commit, so it takes back each pass applied since, not this one alone.</li>
+        <li>After the commit: <RT·code>git revert</RT·code> of it.</li>
+        <li>The data: the backup the pass made, put back with the program stopped.</li>
+      </ol>
+
+      <h1>Making a pass</h1>
+      <p>
+        The collaborator keeps a copy of the project, as git, starting from a copy of the administrator's checkout, and commits once for each pass, so the copy's history is the sequence of passes. A pass's patch is the change from the commit of the pass before it, its <RT·term>base</RT·term>, to the work:
+      </p>
+      <RT·code>
+        > git diff -M --binary &lt;base&gt; HEAD > pass_&lt;N&gt;.patch
+      </RT·code>
+      <p>
+        <RT·code>-M</RT·code> carries a renamed file as a rename, and <RT·code>--binary</RT·code> carries a binary file and a file's mode. The patch sets the pass mark to the pass's number. The pass program lists each file the patch touches with its sha256 before and after, read from the base and from the work. Before sending it, the collaborator checks that it applies, in a fresh worktree: from the copy of the administrator's checkout it began with, every pass sent is applied in order by its own program, and the tree that results is compared with the collaborator's work. This checks the programs as well as the patches.
+      </p>
+      <p>
+        A pass made to take the place of passes never run is made from the base of the first of them, so it carries their changes too.
+      </p>
+      <p>
+        The pass program follows the conventions of a tool script (see <RT·code>writing_tool-script.html</RT·code>): given nothing it prints its help, which says what the pass holds, the checks it makes, and what is left for a later pass; its exit status is 0 when done, or done before, 1 when refused, and 2 when given wrong arguments. What it is made against is built in:
+      </p>
+      <RT·code>
+        PROJECT = "&lt;project&gt;"
+        NUMBER = &lt;N&gt;
+        NUMBER__BEFORE = &lt;N - 1&gt;    # the pass this one goes on
+        FILEN__PATCH = "pass_&lt;N&gt;.patch"
+        FILEPR__MARK = "&lt;path of the pass mark from $REPO_HOME&gt;"
+
+        # each file the patch touches: (path from $REPO_HOME ,sha256 before ,sha256 after), None for none
+        LIST__TOUCHED = (...)
+        # each file changed since the last pass that the collaborator has seen: (path ,sha256)
+        LIST__SEEN = ()
+        # or the commit the collaborator read the files from, None for none
+        COMMIT__SEEN = None
+      </RT·code>
+      <p>
+        and its checks of where it is run begin like this:
+      </p>
+      <RT·code>
+        def where__problem():
+          "None when the shell, the directory and this program belong to PROJECT; otherwise what is wrong"
+          repo_home = os.environ.get("REPO_HOME")
+          if not repo_home:
+            return f"no role is taken on: ./setup administrator, in {PROJECT}, first"
+          if os.environ.get("PROJECT") != PROJECT:
+            return f"this shell is set up for {os.environ.get('PROJECT')}, not {PROJECT}"
+          if os.path.realpath(os.getcwd()) != os.path.realpath(repo_home):
+            return f"run it from {repo_home}, the top of {PROJECT}, not from {os.getcwd()}"
+          if os.path.dirname(os.path.realpath(__file__)) != os.path.realpath(os.path.join(repo_home ,"scratchpad")):
+            return f"it is to be in {repo_home}/scratchpad"
+          return None
+      </RT·code>
+      <p>
+        The time check lists the working tree with <RT·code>git ls-files --cached --others --exclude-standard -z</RT·code>, which gives the tracked files and the untracked ones git does not ignore, and compares each file's modification time with the pass mark's. Jizo's pass programs, from pass 52, are working examples.
+      </p>
+
+    </RT·article>
+  </body>
+</html>

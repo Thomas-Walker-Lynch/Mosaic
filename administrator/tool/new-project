@@ -15,7 +15,7 @@ The script executes the following sequential lifecycle:
   3. Safely extracts a clean copy of all Git-tracked files using an archive stream.
   4. Renames the boilerplate 0pus_Harmony anchor file to reflect the new project.
   5. Injects an initial version tracking entry into the shared configuration space.
-  6. Initializes a fresh Git repository bound to the core-developer_branch.
+  6. Initializes a fresh Git repository bound to the branch_core-developer branch.
   7. Stages and commits the pristine skeleton infrastructure as a baseline.
   8. Maps any upstream remote network targets passed via CLI parameters.
 """
@@ -96,7 +96,7 @@ def work(repo_path: Path ,project_name: str ,remotes: list[str]) -> int:
 
   # Initialize the pristine Git environment tracking system
   print("Initializing git repository...")
-  subprocess.run(["git" ,"init" ,"-b" ,"core-developer_branch"] ,cwd=str(dest_path) ,check=True)
+  subprocess.run(["git" ,"init" ,"-b" ,"branch_core-developer"] ,cwd=str(dest_path) ,check=True)
   subprocess.run(["git" ,"add" ,"."] ,cwd=str(dest_path) ,check=True)
   subprocess.run(["git" ,"commit" ,"-m" ,f"Initial commit of {dest_path.name} from Harmony skeleton"] ,cwd=str(dest_path) ,check=True)
 

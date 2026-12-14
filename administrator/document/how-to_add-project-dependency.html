@@ -24,7 +24,7 @@
     <RT·article>
       <RT·title
         author="Thomas Walker Lynch"
-        date="2026-10-09"
+        date="2026-12-01"
         title="How to add a project dependency">
       </RT·title>
 
@@ -43,7 +43,7 @@
       <h1>What the skeleton relies on</h1>
 
       <ul>
-        <li><RT·code>project</RT·code> : A link to <RT·code>../../../</RT·code>, the directory that holds this project and its siblings. It comes with the skeleton. Links to dependencies are made through it, so they are relative and stay correct in every clone.</li>
+        <li><RT·code>project</RT·code> : A link to <RT·code>../../../</RT·code>, the directory that holds this project and its siblings. It comes with the skeleton, and is tracked. Links to dependencies are made through it, so they are relative, and each clone makes its own.</li>
         <li><RT·code>&lt;name&gt;.init</RT·code> : A bash script that every role setup sources, for every role, each time a person takes on a role. It puts the dependency into the environment, typically by adding to <RT·code>PATH</RT·code> or exporting variables.</li>
         <li><RT·code>&lt;name&gt;.org</RT·code> or <RT·code>&lt;name&gt;.html</RT·code> : Notes on how the dependency was installed, so that each team member can repeat the installation after cloning. Short notes may instead be comments at the top of <RT·code>&lt;name&gt;.init</RT·code>.</li>
         <li><RT·code>&lt;name&gt;.install</RT·code> : Optional. A script that carries out the installation, where it can be automated. A person runs it; setup never does.</li>
@@ -77,41 +77,53 @@
       <ul>
         <li>Make it quick, and safe to run any number of times.</li>
         <li>Do not install, build, or download anything from it.</li>
-        <li>Test that the dependency is present before using it, so that a clone without the dependency still sets up.</li>
+        <li>Test that the dependency is present, and runs, before using it, so that a clone without the dependency, or with one broken, still sets up.</li>
         <li>Print nothing in normal use. A notice for the administrator role, when the dependency is missing, is fine.</li>
       </ul>
       <p>
         <RT·code>Python.init</RT·code>, which comes with the skeleton, is an example:
       </p>
       <RT·code>
-        if [[ -d "$REPO_HOME/shared/project-dependency/Python-3.12.3/bin" ]]; then
-          PATH="$REPO_HOME/shared/project-dependency/Python-3.12.3/bin:$PATH"
-        else
+        # Python.init
+        # --------------------------------------------------------------------------------
+        # Put the project's Python build at the front of PATH, but only when it runs.
+        #
+        # Every '#!/usr/bin/env python3' script the person runs, their own tools
+        # included, takes the first python3 on PATH. A build that cannot start, for
+        # example one that lost its libpython after its directory moved, must not be
+        # put there, or all of those scripts fail with it. The test runs the
+        # interpreter once with an empty program.
+
+        python_dp="$REPO_HOME/shared/project-dependency/Python-3.12.3"
+        if [[ ! -e "$python_dp" ]]; then
           if [[ "$ROLE" == "administrator" ]]; then
-             echo "Notice: Local Python-3.12.3 bin not found. Using system Python."
+            echo "Python.init: no $python_dp; using the system python3"
           fi
+        elif "$python_dp/bin/python3" -c '' 2&gt;/dev/null; then
+          PATH="$python_dp/bin:$PATH"
+        else
+          echo "Python.init: $python_dp/bin/python3 does not run; using the system python3" &gt;&amp;2
+          echo "Python.init: run it directly to see why, and see Python.org beside this file" &gt;&amp;2
         fi
+        unset python_dp
       </RT·code>
 
       <h2>Write the installation notes</h2>
       <p>
-        Record what was installed, where it came from, and the commands used, in <RT·code>&lt;name&gt;.org</RT·code>, <RT·code>&lt;name&gt;.html</RT·code>, or comments in the init file. A team member who has cloned the project follows these notes to install the dependency, and then recreates the link if it is not tracked.
+        Record what was installed, where it came from, and the commands used, in <RT·code>&lt;name&gt;.org</RT·code>, <RT·code>&lt;name&gt;.html</RT·code>, or comments in the init file. A team member who has cloned the project follows these notes to install the dependency, and then makes the link.
       </p>
 
-      <h2>Decide what is tracked</h2>
+      <h2>What is tracked</h2>
       <p>
-        The skeleton's <RT·code>.gitignore</RT·code> tracks itself, the <RT·code>project</RT·code> link, and files ending in <RT·code>.init</RT·code>, <RT·code>.install</RT·code>, <RT·code>.org</RT·code>, and <RT·code>.html</RT·code>. Everything else in the directory is ignored. To track a dependency's link, so that it arrives with every clone, add a line naming it:
+        The skeleton's <RT·code>.gitignore</RT·code> tracks itself, the <RT·code>project</RT·code> link, and files ending in <RT·code>.init</RT·code>, <RT·code>.install</RT·code>, <RT·code>.org</RT·code>, and <RT·code>.html</RT·code>. Everything else in the directory is ignored, the links to dependencies among them.
       </p>
-      <RT·code>
-        !&lt;name&gt;
-      </RT·code>
       <p>
-        A tracked link points at nothing until the dependency is installed beside the project, which is why init files test for the dependency before using it.
+        A link is not tracked because it names a directory that is there only where the dependency was installed. Each clone makes its own, following the notes, so a clone holds the links to what it has installed, and no link points at nothing. The init file tests for the dependency before using it, so a clone that has not installed it yet still sets up.
       </p>
 
       <h2>Commit</h2>
       <p>
-        Add the init file, the notes, the <RT·code>.gitignore</RT·code> change, and any tracked link, then commit.
+        Add the init file and the notes, then commit. The link stays out of the commit.
       </p>
 
     </RT·article>

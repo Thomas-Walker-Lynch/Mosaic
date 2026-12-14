@@ -62,10 +62,11 @@ python3 -m pip install <package>
 
 * 6. Link the Project
 
-Python-3.12.3 is linked to a Harmony derived project by default.
+Make the link in the project's shared/project-dependency directory. The 'project' in the link target is literal: it is the link, which comes with the skeleton, to the directory holding the project and its siblings.
 
-See administrator/document/how-to_add-project-dependency.html for details about linking a project, if you want to check the setup.
+#+begin_src bash
+cd $REPO_HOME/shared/project-dependency
+ln -s project/Python-3.12.3 Python-3.12.3
+#+end_src
 
-If you are installing a different version, then at least the Python-3.12.3 version project linking is there as a good example.
-
-Project linking is not difficult, make a sym link to `project/<dependency>`, and then add an init file, as described in administrator/document/how-to_add-project-dependency.html. The 'project' in the link is literal.
+The link is not tracked, so each clone makes its own. Python.init, beside this file, puts the build on PATH once the link is there. For another version, change the version in the link and in Python.init; administrator/document/how-to_add-project-dependency.html gives the details.

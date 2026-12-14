@@ -1,7 +1,5 @@
 <!DOCTYPE html>
 <html lang="en">
-  <!DOCTYPE html>
-<html lang="en">
   <head>
     <meta charset="UTF-8">
     <title>C modules, namespaces, and the build lifecycle</title>
@@ -26,7 +24,7 @@
     <RT·article>
       <RT·title 
         author="Thomas Walker Lynch" 
-        date="2026-03-11" 
+        date="2026-12-01" 
         title="C modules, namespaces, and the build lifecycle">
       </RT·title>
 
@@ -45,7 +43,7 @@
         The C language lacks native namespaces. To prevent symbol collisions in large projects, RT code format uses a center dot (<RT·code>·</RT·code>) to denote ad hoc namespaces within identifiers. 
       </p>
       <p>
-        A programmer maps the directory structure directly to these namespaces. For example, a file located at <RT·code>authored/ExampleGreet/Math.lib.c</RT·code> belongs to the <RT·code>ExampleGreet</RT·code> namespace and defines the <RT·code>Math</RT·code> module. 
+        A programmer maps the directory structure directly to these namespaces. For example, a file located at <RT·code>authored/ExampleGreet.make/Math.lib.c</RT·code> belongs to the <RT·code>ExampleGreet</RT·code> namespace and defines the <RT·code>Math</RT·code> module; the directory's suffix, <RT·code>make</RT·code>, names the build component that builds it. 
       </p>
       <ul>
         <li>Types and modules use <RT·code>PascalCase</RT·code>.</li>
@@ -135,20 +133,19 @@
 
       <h1>Directory structure and namespaces</h1>
       <p>
-        The physical layout of the <RT·code>authored</RT·code> directory dictates how the build orchestrator finds the source code.
+        The physical layout of the <RT·code>authored</RT·code> directory dictates how the build finds the source code. Each namespace is a directory <RT·code>developer/authored/&lt;Namespace&gt;.make</RT·code>, such as <RT·code>developer/authored/ExampleGreet.make/</RT·code>, holding its <RT·code>.lib.c</RT·code>, <RT·code>.CLI.c</RT·code> and <RT·code>.kmod.c</RT·code> files. <RT·code>build</RT·code> passes over a directory without a suffix, with a warning, so there is no flat layout: source that is to be built is in a namespace.
       </p>
-      <ul>
-        <li><strong>Flat Structure:</strong> If a project does not utilize namespaces, the <RT·code>.lib.c</RT·code> and <RT·code>.CLI.c</RT·code> files reside directly inside the <RT·code>developer/authored/</RT·code> directory.</li>
-        <li><strong>Namespaced Structure:</strong> If a project utilizes namespaces, the files are grouped into subdirectories matching the namespace name, such as <RT·code>developer/authored/ExampleGreet/</RT·code>.</li>
-      </ul>
+      <p>
+        Make settings for every namespace go in <RT·code>developer/tool/build_component/project.mk</RT·code>; those for one namespace, in a <RT·code>.mk</RT·code> file beside its source, such as <RT·code>authored/ExampleGreet.make/ExampleGreet.mk</RT·code>, which is staged and promoted with the namespace's library.
+      </p>
 
       <h1>Making the code</h1>
       <p>
-        The developer compiles the code using the <RT·code>make</RT·code> wrapper script located in <RT·code>developer/tool/make</RT·code>. This script accepts two primary arguments: the build command and the target namespace.
+        The developer builds with <RT·code>build</RT·code>, in the developer role. It takes namespaces, or patterns matching them, each followed by the arguments for its build component, separated by colons; without arguments a namespace is given <RT·code>all</RT·code>. Given nothing, <RT·code>build</RT·code> prints its usage and the namespaces it found.
       </p>
 
       <RT·code>
-        > make &lt;command&gt; [namespace]
+        > build &lt;namespace&gt;[:&lt;argument&gt;]* ...
       </RT·code>
 
       <p>
@@ -156,14 +153,14 @@
       </p>
 
       <RT·code>
-        > make all ExampleGreet
+        > build ExampleGreet
       </RT·code>
 
       <p>
-        Behind the scenes, the <RT·code>make</RT·code> wrapper assigns the namespace to an environment variable and calls the master orchestrator makefile. The orchestrator detects the namespace, updates the source directory search path to <RT·code>authored/ExampleGreet</RT·code>, and injects the appropriate namespace macros during compilation. 
+        Behind the scenes, <RT·code>build</RT·code> runs the build component the directory's suffix names, <RT·code>developer/tool/build_component/make</RT·code>, with the namespace in the environment. The component points the source directory at <RT·code>authored/ExampleGreet.make</RT·code> and the products at <RT·code>scratchpad/made/ExampleGreet</RT·code>, then runs GNU make on <RT·code>shared/tool/makefile/Harmony.mk</RT·code>, which injects the namespace macros during compilation. <RT·code>build "ExampleGreet:clean:all"</RT·code> cleans, then builds again.
       </p>
       <p>
-         The orchestrator compiles the <RT·code>.lib.c</RT·code> files into object files under <RT·code>scratchpad/build/object/</RT·code>, archives them into a library file, and links the <RT·code>.CLI.c</RT·code> objects into standalone executables. The final artifacts are placed in the <RT·code>scratchpad/made/</RT·code> directory.
+         The makefile compiles the <RT·code>.lib.c</RT·code> files into object files under <RT·code>scratchpad/build/object/</RT·code>, archives them into a library file, <RT·code>lib&lt;project&gt;.a</RT·code>, and links the <RT·code>.CLI.c</RT·code> objects into standalone executables. The library and the executables are placed in <RT·code>scratchpad/made/ExampleGreet/</RT·code>.
       </p>
 
       <h1>Promoting the artifacts</h1>
@@ -176,7 +173,7 @@
       </RT·code>
 
       <p>
-        The <RT·code>promote</RT·code> tool compares the contents of <RT·code>developer/scratchpad/made/</RT·code> against <RT·code>consumer/made/</RT·code>. It atomically copies any new or updated files to the consumer workspace, stripping write permissions to enforce the immutability of the deployment target. Once promoted, the <RT·code>hello</RT·code> executable is ready for testing.
+        The <RT·code>promote</RT·code> tool compares the contents of <RT·code>developer/scratchpad/made/</RT·code> against <RT·code>consumer/</RT·code>. It atomically copies any new or updated files to the consumer workspace, stripping write permissions to enforce the immutability of the deployment target. Once promoted, the <RT·code>hello</RT·code> executable is ready for testing.
       </p>
 
     </RT·article>

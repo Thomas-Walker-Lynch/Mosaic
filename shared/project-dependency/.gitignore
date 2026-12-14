@@ -1,6 +1,6 @@
 # shared/project-dependency/.gitignore
-# Tracks the skeleton's parts. Add a ! line for anything else to track,
-# such as a dependency's link.
+# Tracks the skeleton's parts. A dependency's link is not tracked: each
+# clone makes its own, following the notes beside its .init file.
 *
 !.gitignore
 !project
@@ -8,4 +8,3 @@
 !*.install
 !*.org
 !*.html
-!Python-3.12.3

@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <title>Updating a project from the skeleton</title>
+    <script>
+      {
+        let dirpr_library = null;
+        try{ dirpr_library = localStorage.getItem("RT.dirpr_library"); }catch(e){}
+        window.RT = window.RT || {};
+        RT.dirpr_library = RT.dirpr_library || dirpr_library || "https://style.ReasoningTechnology.com/Manuscript";
+        document.write('<script src="' + RT.dirpr_library + '/Core/RT-Manuscript_make.js"><\/script>');
+      }
+    </script>
+    <script>
+      window.RT.theme_preference('inverse_wheat');
+      window.RT.load('Layout/paginate');
+      window.RT.load('Layout/article_tech_ref');
+      window.RT.load('Element/theme_selector');
+    </script>
+  </head>
+  <body>
+    <RT·theme-selector></RT·theme-selector>
+    <RT·article>
+      <RT·title 
+        author="RT" 
+        date="2026-12-02" 
+        title="Updating a project from the skeleton">
+      </RT·title>
+
+      <RT·TOC level="1"></RT·TOC>
+
+      <h1>Purpose</h1>
+      <p>
+        <RT·code>new-project</RT·code> makes a project from a copy of the Harmony skeleton. From then on the project has its own copy, so a fix made to the skeleton in Harmony reaches a project only when it is carried there. This document gives how the administrator sees how far a project has drifted from the skeleton, and brings it up to date, with two tools in <RT·code>administrator/tool</RT·code>:
+      </p>
+      <ol>
+        <li><RT·code>skeleton_diff</RT·code> : compares a project with Harmony, and changes nothing.</li>
+        <li><RT·code>skeleton_update</RT·code> : brings a project onto the current skeleton.</li>
+      </ol>
+      <p>
+        Both are given the two checkouts by path, so they are run from the administrator role of either, for example with Harmony and the project side by side in <RT·code>~/project</RT·code>.
+      </p>
+
+      <h1>What the skeleton is</h1>
+      <p>
+        The skeleton is the set of files in Harmony's last commit, as <RT·code>new-project</RT·code> takes it, less what a project has of its own: <RT·code>README.md</RT·code>, <RT·code>LICENSE</RT·code>, the Opus file <RT·code>0pus_Harmony</RT·code>, and the example <RT·code>developer/authored/ExampleGreet.make/</RT·code>. A fix to the skeleton is therefore made in Harmony and committed there first: a change not committed in Harmony is not part of the skeleton.
+      </p>
+      <p>
+        A file in one of these trees that is not a skeleton file belongs to the project, and stays where it is: <RT·code>administrator/authored/</RT·code>, <RT·code>administrator/document/</RT·code>, <RT·code>developer/authored/</RT·code>, <RT·code>developer/document/</RT·code>, <RT·code>developer/experiment/</RT·code>, <RT·code>document/</RT·code>, <RT·code>shared/authored/</RT·code>, <RT·code>tester/authored/</RT·code> and <RT·code>tester/document/</RT·code>. Harmony's own documents in these trees, such as <RT·code>document/introduction_Harmony.html</RT·code>, are skeleton files: an update replaces the project's copies with Harmony's, so a project's documents about Harmony stay current with it.
+      </p>
+
+      <h1>Seeing the drift</h1>
+      <RT·code>
+        > skeleton_diff ~/project/Harmony ~/project/Jizo
+      </RT·code>
+      <p>
+        It compares the files git sees in each checkout, those tracked and those untracked that no <RT·code>.gitignore</RT·code> excludes, leaving out <RT·code>scratchpad</RT·code>, <RT·code>consumer</RT·code> and <RT·code>authored</RT·code> directories, which are never skeleton. Given <RT·code>all_files</RT·code> first, it compares every file on disk instead. It reports in five sections:
+      </p>
+      <ol>
+        <li>The Opus file: present, and named <RT·code>0pus_&lt;project&gt;</RT·code>.</li>
+        <li>Skeleton files the project is missing.</li>
+        <li>Skeleton files whose content differs, grouped by which copy was modified last: Harmony's, the project's, or neither. Harmony newer usually means a fix not yet carried over; project newer, a change made in the project that perhaps belongs in Harmony.</li>
+        <li>Files that differ in their permissions alone.</li>
+        <li>The project's own files, outside the skeleton, for information.</li>
+      </ol>
+      <p>
+        The count of issues at the end covers the first four sections. A project newer than Harmony is worth reading before updating: a fix made in the project is lost when the update replaces the file, unless it is first made in Harmony, or the project keeps its own version, as below.
+      </p>
+
+      <h1>Updating</h1>
+      <ol>
+        <li>Commit the project. <RT·code>skeleton_update run</RT·code> refuses a work tree with uncommitted changes, so that what it does is one change git can show and undo.</li>
+        <li>Read what it would do:
+          <RT·code>
+            > skeleton_update preview run ~/project/Harmony ~/project/Jizo
+          </RT·code>
+        </li>
+        <li>Run it, without <RT·code>preview</RT·code>.</li>
+        <li><RT·code>git add -A</RT·code>, read <RT·code>git status</RT·code> and the diff, then commit. git takes each moved file as a rename, by its content, so <RT·code>git log --follow</RT·code> follows its history.</li>
+        <li>Run <RT·code>skeleton_update preview run</RT·code> again: it reports nothing left to do.</li>
+      </ol>
+      <p>
+        Skeleton files are copied in from Harmony, replacing the project's copies, and an Opus file, <RT·code>0pus_&lt;project&gt;</RT·code>, is made when the project has none. Two are merged instead, the project's own lines kept beside Harmony's: <RT·code>.gitignore</RT·code> and <RT·code>shared/tool/version</RT·code>. Compiled Python caches are deleted, and directories left empty are removed. Files the project's <RT·code>.gitignore</RT·code> ignores, such as a local Python build, are left where they are, and listed at the end of the log.
+      </p>
+
+      <h2>A project that differs from the skeleton</h2>
+      <p>
+        A project laid out after Harmony needs nothing more. One that is not, such as an older project brought onto Harmony, or one that keeps its own version of a skeleton file, is given a <RT·term>plan</RT·term>: a Python file, named as the last argument, holding these names:
+      </p>
+      <ol>
+        <li><RT·code>MOVE</RT·code> : <RT·code>{old path: new path}</RT·code>; a path ending in <RT·code>/</RT·code> moves a directory tree.</li>
+        <li><RT·code>KEEP</RT·code> : paths kept as they are, including skeleton files the project has its own version of.</li>
+        <li><RT·code>DEPRECATE</RT·code> : paths deprecated even though Harmony has a place for them.</li>
+        <li><RT·code>DUPLICATE</RT·code> : trees whose files are copies of files kept elsewhere.</li>
+        <li><RT·code>EXECUTABLE</RT·code> : paths, after any move, given execute permission where they have read permission.</li>
+      </ol>
+      <p>
+        A file in no place Harmony has, and not moved by the plan, is <RT·term>deprecated</RT·term>: moved, its path kept, under <RT·code>developer/authored/deprecated/</RT·code>. Nothing is lost, and each file's old place can be read from its new path. A file under a <RT·code>DUPLICATE</RT·code> tree is deleted when the project holds a file of the same content elsewhere, and deprecated otherwise.
+      </p>
+
+      <h1>Not yet settled</h1>
+      <p>
+        Each project holds a copy of the skeleton, so each fix is made once in Harmony and then carried into every project. Making Harmony the one authoritative copy, while still letting a project customize a skeleton file, would end the carrying; how to do that is an open question.
+      </p>
+
+    </RT·article>
+  </body>
+</html>

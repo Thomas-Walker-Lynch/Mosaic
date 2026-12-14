@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <title>Writing an installer</title>
+    <script>
+      {
+        let dirpr_library = null;
+        try{ dirpr_library = localStorage.getItem("RT.dirpr_library"); }catch(e){}
+        window.RT = window.RT || {};
+        RT.dirpr_library = RT.dirpr_library || dirpr_library || "https://style.ReasoningTechnology.com/Manuscript";
+        document.write('<script src="' + RT.dirpr_library + '/Core/RT-Manuscript_make.js"><\/script>');
+      }
+    </script>
+    <script>
+      window.RT.theme_preference('inverse_wheat');
+      window.RT.load('Layout/paginate');
+      window.RT.load('Layout/article_tech_ref');
+      window.RT.load('Element/theme_selector');
+    </script>
+  </head>
+  <body>
+    <RT·theme-selector></RT·theme-selector>
+    <RT·article>
+      <RT·title 
+        author="RT" 
+        date="2026-12-02" 
+        title="Writing an installer">
+      </RT·title>
+
+      <RT·TOC level="1"></RT·TOC>
+
+      <h1>Purpose</h1>
+      <p>
+        A project whose work product runs outside the checkout, for other accounts, or under root, is installed: copied into a place in the system, such as <RT·code>/usr/local/lib/&lt;project&gt;</RT·code>, owned by root. This document gives how an RT installer is written, and why. Jizo's <RT·code>install</RT·code> is a worked example of each point. An installer is a tool script, so <RT·code>writing_tool-script.html</RT·code> applies to it too.
+      </p>
+
+      <h1>Root runs only what root installed</h1>
+      <p>
+        Root does not run code another account can change. Were root to run a program from a checkout, the account owning the checkout could change the program and wait: the next time root ran it, that account would have root. So root runs the installed copy, which only root can change, and an account using the program runs a version that stays as it was installed, however the checkout changes.
+      </p>
+      <p>
+        The trust is given once, at each install, by the person acting as root, who reads what would change before the installer changes it. The first install runs the installer from the checkout; after that, root runs the installed installer, given the checkout's directory to install from, so root runs only what it installed before.
+      </p>
+
+      <h1>It installs from consumer</h1>
+      <p>
+        The installer installs from the checkout's <RT·code>consumer</RT·code> directory, wherever it is run from, so what is installed is what the tester tested. <RT·code>build</RT·code> and <RT·code>promote</RT·code> fill <RT·code>consumer</RT·code> from <RT·code>developer/authored</RT·code>, so the installer compares the two, and warns, naming the files, when they differ: a change not yet built is not installed, and without the warning the installer would say that nothing would change.
+      </p>
+
+      <h1>It reads the checkout as data</h1>
+      <p>
+        Running under root, the installer reads files another account owns. It reads them as data, never runs them, and does not follow a symbolic link: the account could point a link at a file only root can read, such as <RT·code>/etc/shadow</RT·code>, and have root copy it where the account can read it. It walks the tree through directory descriptors, as Python's <RT·code>os.fwalk</RT·code> with <RT·code>follow_symlinks=False</RT·code>, opens each file with <RT·code>O_NOFOLLOW</RT·code>, and refuses a link it finds.
+      </p>
+
+      <h1>It checks where it installs</h1>
+      <ol>
+        <li>Every directory from the installation up to <RT·code>/</RT·code> is owned by root, and writable by no other account; otherwise another account could replace what was installed, and the installer refuses.</li>
+        <li>The installation holds only what the installer put there. Finding a file it does not know, it refuses, naming the file, and removes nothing; files of an earlier layout of its own, which it knows by name, it removes.</li>
+        <li>What the installed program needs from the system, such as a command it runs, is there.</li>
+      </ol>
+
+      <h1>A command root runs is isolated</h1>
+      <p>
+        A root shell reached with <RT·code>su</RT·code> keeps the account's <RT·code>PATH</RT·code> and <RT·code>PYTHONPATH</RT·code>, so a Python command root runs could take another account's <RT·code>python3</RT·code>, or import another account's module. The installer replaces the first line of each command root runs with <RT·code>#!/usr/bin/python3 -IB</RT·code>: the interpreter is named by its full path, isolated mode, <RT·code>-I</RT·code>, ignores <RT·code>PYTHONPATH</RT·code> and the account's own packages, and <RT·code>-B</RT·code> writes no compiled cache. The commands are installed in a directory of their own, named for the privilege they run with, such as <RT·code>privileged</RT·code>, apart from those any account runs, in <RT·code>unprivileged</RT·code>, which keep their first line.
+      </p>
+
+      <h1>It writes only what differs</h1>
+      <p>
+        As <RT·code>promote</RT·code> does, the installer compares what it would install with what is installed, and writes only what differs. It reports each file Added, Updated, when its content, owner or mode differed, or Removed, when the checkout no longer has it. It first says what it compared: the number of files on each side, and anything that must agree between them, such as the version of a data format the program reads.
+      </p>
+      <p>
+        Each file is written through a temporary file in the same directory, made with <RT·code>O_CREAT | O_EXCL | O_NOFOLLOW</RT·code>, given its owner and mode, then renamed over the old one. A rename within a directory is atomic, so a program starting meanwhile finds the old file or the new one, never part of one.
+      </p>
+
+      <h1>Its commands</h1>
+      <RT·code>
+        help | -h | --help    print the help, also printed given no arguments
+        preview               say what would be added, updated and removed, install nothing
+        diff                  the same, with the lines that would change in each file
+        run                   install, under root
+        remove                remove what the installer put there, under root
+        from &lt;consumer dirp&gt;  the checkout's consumer directory to install from; needed
+                              when the installer run is the installed one
+      </RT·code>
+      <p>
+        <RT·code>preview</RT·code> and <RT·code>diff</RT·code> run under any account; <RT·code>run</RT·code> and <RT·code>remove</RT·code> refuse under any account but root. The exit status is 0 when done, 1 when refused, 2 when given wrong arguments.
+      </p>
+
+      <h1>Tests do not install</h1>
+      <p>
+        The tester runs the work product from <RT·code>consumer</RT·code>, under the tester's own account, so nothing is installed for a test. A program that would act as root when installed takes, under the tester's account, test places the tester owns, such as test devices under the tester's data directory.
+      </p>
+
+    </RT·article>
+  </body>
+</html>

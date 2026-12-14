@@ -24,7 +24,7 @@
     <RT·article>
       <RT·title
         author="Thomas Walker Lynch"
-        date="2026-10-09"
+        date="2026-12-10"
         title="Introduction to Harmony">
       </RT·title>
 
@@ -60,14 +60,14 @@
         <li>Copies the files of Harmony's last commit, leaving out Harmony's git history, untracked files, and uncommitted changes.</li>
         <li>Renames <RT·code>0pus_Harmony</RT·code> to <RT·code>0pus_&lt;name&gt;</RT·code>.</li>
         <li>Adds a line for the new project to <RT·code>shared/tool/version</RT·code>.</li>
-        <li>Initializes a git repository on the <RT·code>core-developer_branch</RT·code> branch, and commits the copied skeleton.</li>
+        <li>Initializes a git repository on the <RT·code>branch_core-developer</RT·code> branch, and commits the copied skeleton.</li>
         <li>Adds any remote repositories given as <RT·code>-remote &lt;url&gt;</RT·code>.</li>
       </ol>
       <p>
         Because the new project starts with its own git history, work done in it cannot be checked in to the Harmony skeleton by accident.
       </p>
       <p>
-        Leave the Harmony line in the version file. It records which skeleton the project was made from, so that an administrator can later see what has changed in the skeleton since, and bring the project up to date. The administrator tool <RT·code>skeleton_diff</RT·code> compares a project with a Harmony checkout for this purpose.
+        Leave the Harmony line in the version file. It records which skeleton the project was made from, so that an administrator can later see what has changed in the skeleton since, and bring the project up to date. The administrator tools <RT·code>skeleton_diff</RT·code>, which compares a project with a Harmony checkout, and <RT·code>skeleton_update</RT·code>, which brings the project onto the current skeleton, are for this purpose; <RT·code>administrator/document/how-to_update-from-skeleton.html</RT·code> gives how.
       </p>
 
       <h1>Taking on a role</h1>
@@ -78,7 +78,7 @@
         > ./setup developer
       </RT·code>
       <p>
-        <RT·code>setup</RT·code> starts a new bash shell configured for the role, and leaves the person in the role's directory. The prompt shows the project and the role. <RT·code>exit</RT·code> leaves the role and returns to the shell <RT·code>setup</RT·code> was run from. It is common to have several terminal windows or Emacs shells open, each in a different role.
+        <RT·code>setup</RT·code> starts a new bash shell configured for the role, and leaves the person in the role's directory; the administrator, who administers the project as a whole, is left at its top, <RT·code>$REPO_HOME</RT·code>. The prompt shows the project and the role. <RT·code>exit</RT·code> leaves the role and returns to the shell <RT·code>setup</RT·code> was run from, so a role taken on inside another role's shell stacks on it. It is common to have several terminal windows or Emacs shells open, each in a different role; <RT·code>document/role-and-workflow_product-development.html</RT·code> gives an arrangement of them, and <RT·code>developer/document/development-environment.html</RT·code> its use in Emacs.
       </p>
       <p>
         Python programmers will recognize this as similar to a virtual environment. Harmony calls it the project setup, and the command is <RT·code>setup</RT·code> rather than <RT·code>activate</RT·code>. Unlike a Python virtual environment, there is one setup for each role.
@@ -87,14 +87,14 @@
         In the new shell, the setup:
       </p>
       <ul>
-        <li>Sets <RT·code>ROLE</RT·code>, <RT·code>ROLE_HOME</RT·code> and <RT·code>SETUP</RT·code>, and puts <RT·code>&lt;role&gt;/tool</RT·code> on the <RT·code>PATH</RT·code>.</li>
-        <li>Sources the project-wide <RT·code>shared/tool/setup</RT·code>, which sets <RT·code>REPO_HOME</RT·code> and <RT·code>PROJECT</RT·code>, puts <RT·code>shared/tool</RT·code> and <RT·code>shared/authored</RT·code> on the <RT·code>PATH</RT·code>, and sources each project dependency's <RT·code>.init</RT·code> file.</li>
+        <li>Sets <RT·code>ROLE</RT·code>, <RT·code>ROLE_HOME</RT·code> and <RT·code>SETUP</RT·code>.</li>
+        <li>Sources the project-wide <RT·code>shared/tool/setup</RT·code>, which sets <RT·code>REPO_HOME</RT·code> and <RT·code>PROJECT</RT·code>, sources each project dependency's <RT·code>.init</RT·code> file, then puts <RT·code>shared/tool</RT·code>, <RT·code>shared/made</RT·code> and <RT·code>shared/authored</RT·code> in front of what the dependencies added.</li>
         <li>Sources <RT·code>shared/authored/setup</RT·code>, when the project has one, for project-specific additions to every role.</li>
-        <li>Changes into the role's directory and sources <RT·code>&lt;role&gt;/tool/setup</RT·code>, the setup customized for that role in this project.</li>
+        <li>Puts <RT·code>&lt;role&gt;/tool</RT·code> in front of all of these, changes into the role's directory, or for the administrator into <RT·code>$REPO_HOME</RT·code>, and sources <RT·code>&lt;role&gt;/tool/setup</RT·code>, the setup customized for that role in this project.</li>
         <li>When running inside Emacs, copies the environment to Emacs with <RT·code>env_to_emacs</RT·code>.</li>
       </ul>
       <p>
-        Tools rely on this environment. Absolute paths are formed from <RT·code>REPO_HOME</RT·code>, and some tools, such as <RT·code>build</RT·code> and <RT·code>promote</RT·code>, refuse to run outside the role they belong to.
+        The <RT·code>PATH</RT·code> is then searched most specific first: the role's tools, <RT·code>shared/authored</RT·code>, <RT·code>shared/made</RT·code>, <RT·code>shared/tool</RT·code>, the project dependencies, then what the shell had before. Tools rely on this environment. Absolute paths are formed from <RT·code>REPO_HOME</RT·code>, and some tools, such as <RT·code>build</RT·code> and <RT·code>promote</RT·code>, refuse to run outside the role they belong to.
       </p>
 
       <h1>Roles and their directories</h1>
@@ -114,7 +114,7 @@
       <ul>
         <li><RT·code>authored/</RT·code> : Source written by the team. Tracked.</li>
         <li><RT·code>document/</RT·code> : Documents for developers, such as coding and naming conventions.</li>
-        <li><RT·code>experiment/</RT·code> : Informal, short-lived trials.</li>
+        <li><RT·code>experiment/</RT·code> : Informal, short-lived trials, which run the code being developed straight from <RT·code>authored/</RT·code>, without a build or a promotion. Tracked. A formal test runs from <RT·code>consumer/</RT·code> instead, under the tester.</li>
         <li><RT·code>scratchpad/</RT·code> : Untracked. Intermediate build files and the staged products of a build.</li>
         <li><RT·code>tool/</RT·code> : The developer's tools, including <RT·code>build</RT·code> and <RT·code>promote</RT·code>.</li>
       </ul>
@@ -138,7 +138,7 @@
 
       <h1>Building and promoting</h1>
       <p>
-        Building and promotion are separate steps. In the developer role, <RT·code>build</RT·code> makes the work product from <RT·code>developer/authored</RT·code> and stages it on the developer's scratchpad. <RT·code>promote write</RT·code> then copies what changed to <RT·code>consumer/</RT·code>. The result is a <RT·term>promotion candidate</RT·term>, which stays as it is until the next promotion.
+        Building and promotion are separate steps. In the developer role, <RT·code>build</RT·code> makes the work product from <RT·code>developer/authored</RT·code> and stages it on the developer's scratchpad, in <RT·code>developer/scratchpad/made</RT·code>. <RT·code>promote write</RT·code> then copies what changed to <RT·code>consumer/</RT·code>. The result is a <RT·term>promotion candidate</RT·term>, which stays as it is until the next promotion.
       </p>
       <p>
         Source in <RT·code>developer/authored</RT·code> is grouped into directories named <RT·code>&lt;Namespace&gt;.&lt;Tool&gt;</RT·code>. The suffix names the build component in <RT·code>developer/tool/build_component</RT·code> that builds that directory, such as <RT·code>make</RT·code> for C, or <RT·code>copy</RT·code> for files used as they are. Given no arguments, <RT·code>build</RT·code> prints its usage and the namespaces it found. <RT·code>promote</RT·code> given no arguments prints its commands, among them <RT·code>dry write</RT·code>, which shows what <RT·code>write</RT·code> would copy.
@@ -164,7 +164,7 @@
 
       <h1>Project dependencies</h1>
       <p>
-        Harmony is language agnostic. When a project uses C, Python, NodeJS, Java, or other software it did not author, the administrator installs that software as a sibling directory of the project and links it in under <RT·code>shared/project-dependency</RT·code>, with an <RT·code>.init</RT·code> file that every role's setup sources to put the dependency into the environment. Installation notes for each dependency sit beside its <RT·code>.init</RT·code> file, so that each team member can repeat the installation after cloning.
+        Harmony is language agnostic. When a project uses C, Python, NodeJS, Java, or other software it did not author, the administrator installs that software as a sibling directory of the project and links it in under <RT·code>shared/project-dependency</RT·code>, with an <RT·code>.init</RT·code> file that every role's setup sources to put the dependency into the environment. Installation notes for each dependency sit beside its <RT·code>.init</RT·code> file, so that each team member can repeat the installation after cloning. The link itself is not tracked: it names a directory that is there only where the dependency was installed, so each clone makes its own, as the notes say.
       </p>
       <p>
         The directory comes with a <RT·code>project</RT·code> link to the directory holding the project and its siblings, through which dependencies are linked, and with Python as an example dependency. The steps are given in <RT·code>administrator/document/how-to_add-project-dependency.html</RT·code>.
@@ -184,7 +184,7 @@
         <li><strong>Role</strong> (<RT·code>administrator</RT·code>, <RT·code>developer</RT·code>, <RT·code>tester</RT·code>, <RT·code>consumer</RT·code>): the role, human or AI, that works with the files.</li>
         <li><strong>Provenance</strong> (<RT·code>authored</RT·code>, <RT·code>made</RT·code>): whether a person wrote the file or a tool produced it.</li>
         <li><strong>Capability</strong> (<RT·code>tool</RT·code>, <RT·code>document</RT·code>, <RT·code>experiment</RT·code>): what the file is for.</li>
-        <li><strong>Lifecycle</strong> (<RT·code>scratchpad</RT·code>, <RT·code>stage</RT·code>): how long the file is expected to last, or where it is in promotion.</li>
+        <li><strong>Lifecycle</strong> (<RT·code>scratchpad</RT·code>): how long the file is expected to last.</li>
         <li><strong>Tracking</strong> (<RT·code>tracked</RT·code>, <RT·code>untracked</RT·code>): what version control does with it.</li>
       </ul>
 
@@ -205,8 +205,8 @@
       </p>
       <ul>
         <li><RT·code>document/</RT·code> : The project as a whole, such as this introduction.</li>
-        <li><RT·code>administrator/document/</RT·code> : Maintaining the project skeleton, adding dependencies, and making releases.</li>
-        <li><RT·code>developer/document/</RT·code> : Coding standards, conventions, and the build.</li>
+        <li><RT·code>administrator/document/</RT·code> : Updating the project from the skeleton, adding dependencies, and making releases.</li>
+        <li><RT·code>developer/document/</RT·code> : Coding standards, conventions, the build, and writing an installer.</li>
         <li><RT·code>tester/document/</RT·code> : Test plans and testing tools.</li>
         <li><RT·code>consumer/&lt;namespace&gt;/document/</RT·code> : Documents released with the work product, such as manuals and API references.</li>
       </ul>
@@ -233,14 +233,15 @@
 
       <h1>Workflow and releases</h1>
       <p>
-        The project moves forward through a cycle: the developer promotes a candidate, the tester tests it and files issues, and the developer fixes them and promotes again. The <RT·code>core-developer_branch</RT·code> is the branch the core development team works on. When the product manager judges the work product reliable and complete enough, the administrator makes a <RT·term>project release</RT·term> on a branch named <RT·code>release_v&lt;major&gt;</RT·code>, and tags it.
+        The project moves forward through a cycle: the developer promotes a candidate, the tester tests it and files issues, and the developer fixes them and promotes again. The <RT·code>branch_core-developer</RT·code> is the branch the core development team works on. When the product manager judges the work product reliable and complete enough, the administrator makes a <RT·term>project release</RT·term> on a branch named <RT·code>release_v&lt;major&gt;</RT·code>, and tags it.
       </p>
       <p>
         These documents give the details:
       </p>
       <ul>
-        <li><RT·code>document/role-and-workflow_product-development.html</RT·code> : The roles, and how their work interacts.</li>
+        <li><RT·code>document/role-and-workflow_product-development.html</RT·code> : The roles, how their work interacts, and a shell for each role.</li>
         <li><RT·code>document/role-and-workflow_product-maintenance.html</RT·code> : Issues, triage, and patching releases.</li>
+        <li><RT·code>document/handing-over-work_numbered-pass.html</RT·code> : Handing work made outside the checkout to the project, in numbered passes.</li>
         <li><RT·code>administrator/document/how-to_release.html</RT·code> : Making a release.</li>
       </ul>
 
