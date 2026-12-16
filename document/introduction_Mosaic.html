@@ -24,7 +24,7 @@
     <RT·article>
       <RT·title
         author="Thomas Walker Lynch"
-        date="2026-12-01"
+        date="2026-12-15"
         title="Introduction to Mosaic">
       </RT·title>
 
@@ -80,25 +80,24 @@
         > exit
       </RT·code>
       <p>
-        In the project that uses Mosaic, the administrator links it in and tracks the link:
+        In the project that uses Mosaic, the administrator links in Mosaic's work product, the <RT·code>consumer</RT·code> directory, so the project sees what Mosaic built and nothing else of it:
       </p>
       <RT·code>
         > cd $REPO_HOME/shared/project-dependency
-        > ln -s project/Mosaic Mosaic
-        > echo '!Mosaic' >> .gitignore
+        > ln -s project/Mosaic/consumer Mosaic
       </RT·code>
       <p>
-        and writes <RT·code>Mosaic.init</RT·code> beside the link. It puts the Python package on <RT·code>PYTHONPATH</RT·code> and the jar on <RT·code>CLASSPATH</RT·code>, so a test in any role imports or loads Mosaic with nothing more said:
+        and writes <RT·code>Mosaic.init</RT·code> beside the link. As with any project dependency, the link is not tracked; each clone makes its own, following Harmony's <RT·code>how-to_add-project-dependency.html</RT·code>. The init file puts the Python package on <RT·code>PYTHONPATH</RT·code> and the jar on <RT·code>CLASSPATH</RT·code>, so a test in any role imports or loads Mosaic with nothing more said:
       </p>
       <RT·code>
         # -*- mode: sh; sh-shell: bash; -*-
         # Mosaic.init
         # --------------------------------------------------------------------------------
         # Put Mosaic's promoted work product on PYTHONPATH and CLASSPATH. The Mosaic
-        # project sits beside this one, linked here as Mosaic, and has been built
-        # and promoted there.
+        # project sits beside this one and has been built and promoted there; its
+        # consumer directory is linked here as Mosaic.
 
-        mosaic_dp="$REPO_HOME/shared/project-dependency/Mosaic/consumer"
+        mosaic_dp="$REPO_HOME/shared/project-dependency/Mosaic"
         if [[ -f "$mosaic_dp/Python/Mosaic/__init__.py" ]]; then
           PYTHONPATH="$mosaic_dp/Python${PYTHONPATH:+:$PYTHONPATH}"
           export PYTHONPATH
@@ -115,7 +114,21 @@
         A project in one language can leave out the other language's half. A Python test module then begins with <RT·code>import Mosaic</RT·code>, and a Java test imports from <RT·code>com.ReasoningTechnology.Mosaic</RT·code>.
       </p>
       <p>
-        The link names a checkout of Mosaic, so the project tests against whatever branch that checkout is on. Checking out a release branch there, <RT·code>release_v&lt;major&gt;</RT·code>, pins the project to a release.
+        Harmony's <RT·code>shared/tool/setup</RT·code> sources each <RT·code>.init</RT·code> file once, when a role is taken on. A role shell started before the link was made, or before Mosaic was promoted, has no Mosaic on its paths, and its tests fail with <RT·code>ModuleNotFoundError: No module named 'Mosaic'</RT·code>. Leave the role and take it on again, and check with <RT·code>echo $PYTHONPATH</RT·code>.
+      </p>
+
+      <h2>Where the link points</h2>
+      <p>
+        The link names Mosaic's <RT·code>consumer/</RT·code> directory, not the Python package inside it, nor the Mosaic project as a whole:
+      </p>
+      <ol>
+        <li>The <RT·code>consumer/</RT·code> directory is Mosaic's work product, and on a release branch it is the release. The link names the consumer directory of a checkout of Mosaic, so the project tests against whatever branch that checkout is on. Checking out a release branch there, <RT·code>release_v&lt;major&gt;</RT·code>, pins the project to a release, and the link itself does not change.</li>
+        <li>The link is untracked, and each clone makes its own, so it has one plain form for every project dependency: <RT·code>project/&lt;name&gt;/consumer</RT·code>. What lies inside, a Python package under <RT·code>Python/</RT·code> and a jar under <RT·code>Java/</RT·code>, is known to <RT·code>Mosaic.init</RT·code>, which git tracks.</li>
+        <li>One link serves both languages, and whatever else Mosaic places in <RT·code>consumer/</RT·code>, such as documents.</li>
+        <li>A link to the Mosaic project as a whole would show its sources and scratch files as well, which a project using Mosaic has no use for.</li>
+      </ol>
+      <p>
+        A link to the package itself, <RT·code>consumer/Python/Mosaic</RT·code>, does not work with this init file, and is not to be used. Python finds a package by looking, in each directory on its path, for a directory of the package's name holding <RT·code>__init__.py</RT·code>; so the path entry is the directory that holds <RT·code>Mosaic/</RT·code>, which here is <RT·code>consumer/Python</RT·code>. With the link on the package, that directory would be <RT·code>shared/project-dependency</RT·code> itself, and putting it on the path would make every other name there importable.
       </p>
 
       <h1>History</h1>
