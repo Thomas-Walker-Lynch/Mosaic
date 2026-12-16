@@ -10,6 +10,13 @@ and passes when it exits with status 0. The tests of each language run in
 the order given by the list_test.txt beside them, from the bottom of Mosaic
 up, so the first failure is usually nearest the fault.
 
+The first test of each language is ExampleGreet_0, the skeleton's own test,
+the same as in every project made from Harmony: it tests the build and
+promotion of ExampleGreet, Harmony's C example, using Mosaic. When it fails,
+the fault is in the skeleton or the tools, not in Mosaic. Mosaic is tested
+from its own consumer/, put on the paths here, so it does not link to
+itself: shared/tool/setup passes over Mosaic.init in Mosaic.
+
 The Java tests are compiled onto tester/scratchpad/Java first. Tests that
 fail through Mosaic's own Testbench write their output and tracebacks to
 the test log, tester/scratchpad/Mosaic_log.txt.

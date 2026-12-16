@@ -1,284 +1,177 @@
 #!/usr/bin/env python3
 # -*- mode: python; coding: utf-8; python-indent-offset: 2; indent-tabs-mode: nil -*-
-
 """
-archive - Create an archive of the current Git repo's ref into ./scratchpad
+archive
 
-Commands (order-insensitive):
-  archive                 # default: zip (HEAD, ./scratchpad, Z-stamp if importable)
-  archive help            # show help
-  archive version         # show version
-  archive ref-<REF>       # choose ref (tag/branch/commit), default HEAD
-  archive out-<OUTDIR>    # choose output directory (default: <repo>/scratchpad)
-  archive no-stamp        # force omit timestamp even if Z is importable
-  archive z-format-<FMT>  # override timestamp format used with Z (optional)
-  archive zip             # write .zip
-  archive tgz             # write .tgz (compressed tar)
-  archive tar             # write .tar (uncompressed tar)
+Writes an archive of a commit of the project's git repository, by default
+HEAD, into the scratchpad. The archive holds the files of the commit, not
+uncommitted changes, and not git's history. Its name is the project, the
+time the archive was made, and the commit:
 
-Output names:
-  <repo>__<ref>[__<Z>].zip
-  <repo>__<ref>[__<Z>].tgz
-  <repo>__<ref>[__<Z>].tar
+  <project>__UTC_<YYYY-MM-DD>_<HHMMSS>__<commit>.<kind>
+  Mosaic__UTC_2026-12-16_045516__0d76878.tar
+
+The fields run from the most general to the most particular: the time zone
+comes before the date, as the zone is the broadest part of a time. A
+directory of archives listed alphabetically is then in order of project,
+then by time. The commit is as git describe gives it: a tag when one names
+the commit, otherwise the short hash, with -dirty added when the working tree
+has uncommitted changes, which the archive does not hold.
+
+Usage: archive <kind> [ref-<REF>] [out-<DIRECTORY>] [no-stamp]
+  help | -h | --help   print this message (also printed when given no arguments)
+  version              print the version
+  tar                  write an uncompressed tar file
+  tgz                  write a gzip compressed tar file
+  zip                  write a zip file
+  ref-<REF>            archive the commit REF names (a tag, branch or commit),
+                       not HEAD
+  out-<DIRECTORY>      write into DIRECTORY, not <repository>/scratchpad
+  no-stamp             leave the time out of the name
 """
 
-from __future__ import annotations
 import gzip ,os ,pathlib ,subprocess ,sys
+from datetime import datetime ,timezone
 from typing import Optional
-import importlib ,importlib.util
-from importlib.machinery import SourceFileLoader
 
-VERSION = "2.0"
+VERSION = "3.0"
 
-# ----------------------------------------------------------------------
-# Editable timestamp format (used when calling Z)
-# ----------------------------------------------------------------------
-Z_FORMAT = "%year-%month-%day_%hour%minute%secondZ"
+LIST__KIND = ("tar" ,"tgz" ,"zip")
 
-USAGE = f"""archive {VERSION}
+# the time field of the name, as strftime writes it; always UTC
+FORMAT__STAMP = "UTC_%Y-%m-%d_%H%M%S"
 
-Usage:
-  archive [commands...]
-
-Commands (order-insensitive):
-  help
-  version
-  ref-<REF>
-  out-<OUTDIR>
-  no-stamp
-  z-format-<FMT>
-  zip
-  tgz
-  tar
-
-Examples:
-  archive
-  archive tgz
-  archive ref-main out-/tmp
-  archive z-format-%year-%month-%dayT%hour:%minute:%second.%scintillaZ
-""".rstrip()
 
 # ----------------------------------------------------------------------
-# git helpers
-# ----------------------------------------------------------------------
-def _run(*args: str ,check: bool = True ,cwd: Optional[pathlib.Path] = None) -> subprocess.CompletedProcess[str]:
+# git
+
+def run(*args: str ,cwd: Optional[pathlib.Path] = None) -> subprocess.CompletedProcess:
   return subprocess.run(
     args
-    ,check=check
+    ,check=True
     ,cwd=(str(cwd) if cwd else None)
     ,text=True
     ,stdout=subprocess.PIPE
     ,stderr=subprocess.PIPE
   )
 
-def _in_git_repo() -> bool:
+def is__in_git_repo() -> bool:
   try:
-    return _run("git" ,"rev-parse" ,"--is-inside-work-tree").stdout.strip().lower() == "true"
-  except subprocess.CalledProcessError:
+    return run("git" ,"rev-parse" ,"--is-inside-work-tree").stdout.strip().lower() == "true"
+  except (subprocess.CalledProcessError ,OSError):
     return False
 
-def _git_top() -> pathlib.Path:
-  return pathlib.Path(_run("git" ,"rev-parse" ,"--show-toplevel").stdout.strip())
+def dirpa__git_top() -> pathlib.Path:
+  return pathlib.Path(run("git" ,"rev-parse" ,"--show-toplevel").stdout.strip())
 
-def _git_ref_label(repo_top: pathlib.Path ,ref: str) -> str:
+def label__ref(dirpa__repo: pathlib.Path ,ref: str) -> str:
+  "the commit as git describe names it; -dirty is added only for HEAD"
   try:
-    return _run("git" ,"-C" ,str(repo_top) ,"describe" ,"--tags" ,"--always" ,"--dirty" ,ref).stdout.strip()
+    if ref == "HEAD":
+      return run("git" ,"-C" ,str(dirpa__repo) ,"describe" ,"--tags" ,"--always" ,"--dirty").stdout.strip()
+    return run("git" ,"-C" ,str(dirpa__repo) ,"describe" ,"--tags" ,"--always" ,ref).stdout.strip()
   except subprocess.CalledProcessError:
-    return _run("git" ,"-C" ,str(repo_top) ,"rev-parse" ,"--short" ,ref).stdout.strip()
+    return run("git" ,"-C" ,str(dirpa__repo) ,"rev-parse" ,"--short" ,ref).stdout.strip()
+
 
 # ----------------------------------------------------------------------
-# Z module discovery (supports extension-less file named "Z")
-# ----------------------------------------------------------------------
-def _import_Z_module(repo_top: pathlib.Path) -> Optional[object]:
-  try:
-    return importlib.import_module("Z")
-  except Exception:
-    pass
+# the name
 
-  candidates: list[pathlib.Path] = []
-  here = pathlib.Path(__file__).resolve().parent
-  candidates += [here / "Z" ,here / "Z.py"]
-  candidates += [
-    repo_top / "shared" / "third_party" / "RT-project-share" / "release" / "python" / "Z"
-    ,repo_top / "shared" / "third_party" / "RT-project-share" / "release" / "python" / "Z.py"
-    ,repo_top / "shared" / "third_party" / "RT-project-share" / "release" / "bash" / "Z"
-  ]
-  for d in (pathlib.Path(p) for p in (os.getenv("PATH") or "").split(os.pathsep) if p):
-    p = d / "Z"
-    if p.exists() and p.is_file():
-      candidates.append(p)
+def stamp__now() -> str:
+  "UTC_<YYYY-MM-DD>_<HHMMSS>, the time now"
+  return datetime.now(timezone.utc).strftime(FORMAT__STAMP)
 
-  for path in candidates:
-    try:
-      if not path.exists() or not path.is_file(): continue
-      spec = importlib.util.spec_from_loader("Z" ,SourceFileLoader("Z" ,str(path)))
-      if not spec or not spec.loader: continue
-      mod = importlib.util.module_from_spec(spec)
-      spec.loader.exec_module(mod)
-      if hasattr(mod ,"make_timestamp") or (hasattr(mod ,"get_utc_dict") and hasattr(mod ,"format_timestamp")):
-        return mod
-    except Exception:
-      continue
-  return None
+def filename__archive(project: str ,label: str ,kind: str ,stamp: Optional[str]) -> str:
+  "<project>__<stamp>__<label>.<kind>, or <project>__<label>.<kind> with no stamp"
+  list__field = [project] + ([stamp] if stamp else []) + [label]
+  return "__".join(list__field) + "." + kind
+
 
 # ----------------------------------------------------------------------
-# Z stamp helper
-# ----------------------------------------------------------------------
-def make_z_stamp(zmod: object ,z_format: str) -> Optional[str]:
-  try:
-    if hasattr(zmod ,"make_timestamp"):
-      s = zmod.make_timestamp(fmt=z_format)
-      return (str(s).strip().replace("\n" ,"") or None)
-    if hasattr(zmod ,"get_utc_dict") and hasattr(zmod ,"format_timestamp"):
-      td = zmod.get_utc_dict()
-      s = zmod.format_timestamp(td ,z_format)
-      return (str(s).strip().replace("\n" ,"") or None)
-  except Exception:
-    return None
-  return None
+# writing the archive
 
-# ----------------------------------------------------------------------
-# archiving
-# ----------------------------------------------------------------------
-def _stream_git_archive_tar(repo_top: pathlib.Path ,prefix: str ,ref: str ,out_path: pathlib.Path ,compress: bool) -> None:
-  proc = subprocess.Popen(
-    ["git" ,"-C" ,str(repo_top) ,"archive" ,"--format=tar" ,f"--prefix={prefix}/" ,ref]
+def write__git_archive(dirpa__repo: pathlib.Path ,prefix: str ,ref: str ,format_git: str ,filepa__out: pathlib.Path ,is__gzip: bool) -> None:
+  "streams git archive into filepa__out; on failure removes the part written"
+  process = subprocess.Popen(
+    ["git" ,"-C" ,str(dirpa__repo) ,"archive" ,f"--format={format_git}" ,f"--prefix={prefix}/" ,ref]
     ,stdout=subprocess.PIPE
   )
   try:
-    if compress:
-      with gzip.open(out_path ,"wb") as f:
-        while True:
-          chunk = proc.stdout.read(1024 * 1024)
-          if not chunk: break
-          f.write(chunk)
-    else:
-      with open(out_path ,"wb") as f:
-        while True:
-          chunk = proc.stdout.read(1024 * 1024)
-          if not chunk: break
-          f.write(chunk)
-  finally:
-    if proc.stdout: proc.stdout.close()
-    rc = proc.wait()
-    if rc != 0:
-      try:
-        out_path.unlink(missing_ok=True)
-      finally:
-        raise subprocess.CalledProcessError(rc ,proc.args)
-
-def _stream_git_archive_zip(repo_top: pathlib.Path ,prefix: str ,ref: str ,out_zip_path: pathlib.Path) -> None:
-  proc = subprocess.Popen(
-    ["git" ,"-C" ,str(repo_top) ,"archive" ,"--format=zip" ,f"--prefix={prefix}/" ,ref]
-    ,stdout=subprocess.PIPE
-  )
-  try:
-    with open(out_zip_path ,"wb") as f:
+    opener = gzip.open if is__gzip else open
+    with opener(filepa__out ,"wb") as out:
       while True:
-        chunk = proc.stdout.read(1024 * 1024)
+        chunk = process.stdout.read(1024 * 1024)
         if not chunk: break
-        f.write(chunk)
-  finally:
-    if proc.stdout: proc.stdout.close()
-    rc = proc.wait()
-    if rc != 0:
-      try:
-        out_zip_path.unlink(missing_ok=True)
-      finally:
-        raise subprocess.CalledProcessError(rc ,proc.args)
+        out.write(chunk)
+  except BaseException:
+    process.kill()
+    process.wait()
+    filepa__out.unlink(missing_ok=True)
+    raise
+  process.stdout.close()
+  status = process.wait()
+  if status != 0:
+    filepa__out.unlink(missing_ok=True)
+    raise RuntimeError(f"git archive of {ref} failed, status {status}")
 
-# ----------------------------------------------------------------------
-# work function
-# ----------------------------------------------------------------------
-def work(
-  ref: str = "HEAD"
-  ,outdir: Optional[pathlib.Path] = None
-  ,force_no_stamp: bool = False
-  ,z_format: Optional[str] = None
-  ,archive_kind: str = "zip"
-) -> pathlib.Path:
-
-  if archive_kind not in ("zip" ,"tgz" ,"tar"):
-    raise RuntimeError("archive_kind must be 'zip', 'tgz', or 'tar'")
-
-  if not _in_git_repo():
+def work(kind: str ,ref: str = "HEAD" ,dirpa__out: Optional[pathlib.Path] = None ,is__stamped: bool = True) -> pathlib.Path:
+  "writes the archive and returns its path"
+  if kind not in LIST__KIND:
+    raise RuntimeError(f"kind is to be one of {', '.join(LIST__KIND)}, not {kind}")
+  if not is__in_git_repo():
     raise RuntimeError("not inside a git repository")
+  dirpa__repo = dirpa__git_top()
+  project = dirpa__repo.name
+  label = label__ref(dirpa__repo ,ref)
+  dirpa__target = dirpa__out or (dirpa__repo / "scratchpad")
+  dirpa__target.mkdir(parents=True ,exist_ok=True)
+  filepa__out = dirpa__target / filename__archive(project ,label ,kind ,stamp__now() if is__stamped else None)
+  format_git = "zip" if kind == "zip" else "tar"
+  write__git_archive(dirpa__repo ,project ,ref ,format_git ,filepa__out ,kind == "tgz")
+  return filepa__out
 
-  repo_top = _git_top()
-  repo_name = repo_top.name
-  ref_label = _git_ref_label(repo_top ,ref)
-
-  stamp: Optional[str] = None
-  if not force_no_stamp:
-    zmod = _import_Z_module(repo_top)
-    if zmod is not None:
-      stamp = make_z_stamp(zmod ,z_format or Z_FORMAT)
-
-  target_dir = (outdir or (repo_top / "scratchpad"))
-  target_dir.mkdir(parents=True ,exist_ok=True)
-
-  if archive_kind == "zip":
-    suffix = ".zip"
-  elif archive_kind == "tgz":
-    suffix = ".tgz"
-  else:
-    suffix = ".tar"
-
-  out_name = f"{repo_name}__{ref_label}{('__' + stamp) if stamp else ''}{suffix}"
-  out_path = target_dir / out_name
-
-  if archive_kind == "zip":
-    _stream_git_archive_zip(repo_top ,repo_name ,ref ,out_path)
-  else:
-    compress = (archive_kind == "tgz")
-    _stream_git_archive_tar(repo_top ,repo_name ,ref ,out_path ,compress)
-
-  return out_path
 
 # ----------------------------------------------------------------------
-# CLI with command tokens
-# ----------------------------------------------------------------------
-def CLI(argv: Optional[list[str]] = None) -> int:
-  if argv is None: argv = sys.argv[1:]
+# CLI
 
-  ref = "HEAD"
-  outdir: Optional[pathlib.Path] = None
-  force_no_stamp = False
-  z_format: Optional[str] = None
-  archive_kind = "zip"
-
-  if not argv:
-    try:
-      print(f"Wrote {work(ref=ref ,outdir=outdir ,force_no_stamp=force_no_stamp ,z_format=z_format ,archive_kind=archive_kind)}")
-      return 0
-    except Exception as e:
-      print(f"archive: {e}" ,file=sys.stderr); return 1
-
-  for arg in argv:
-    if arg in ("help" ,"-h" ,"--help"): print(USAGE); return 0
-    if arg == "version": print(f"archive {VERSION}"); return 0
-    if arg == "no-stamp": force_no_stamp = True; continue
-    if arg == "zip": archive_kind = "zip"; continue
-    if arg == "tgz": archive_kind = "tgz"; continue
-    if arg == "tar": archive_kind = "tar"; continue
-    if arg.startswith("ref-"): ref = arg[4:] or ref; continue
-    if arg.startswith("out-"):
-      od = arg[4:]
-      outdir = pathlib.Path(od).resolve() if od else None
-      continue
-    if arg.startswith("z-format-"):
-      z_format = arg[len("z-format-"):] or None
-      continue
-    print(f"archive: unknown command '{arg}'" ,file=sys.stderr); return 1
-
-  try:
-    out_path = work(ref=ref ,outdir=outdir ,force_no_stamp=force_no_stamp ,z_format=z_format ,archive_kind=archive_kind)
-  except Exception as e:
-    print(f"archive: {e}" ,file=sys.stderr); return 1
-
-  print(f"Wrote {out_path}")
+def print_help() -> int:
+  print(__doc__.strip())
   return 0
 
-# ----------------------------------------------------------------------
+def CLI(argv: Optional[list] = None) -> int:
+  if argv is None: argv = sys.argv[1:]
+  if not argv or argv[0] in ("help" ,"-h" ,"--help"): return print_help()
+  if argv[0] == "version":
+    print(f"archive {VERSION}")
+    return 0
+  kind = argv[0]
+  if kind not in LIST__KIND:
+    print(f"archive: unknown command '{kind}'\n" ,file=sys.stderr)
+    print_help()
+    return 2
+
+  ref = "HEAD"
+  dirpa__out = None
+  is__stamped = True
+  for arg in argv[1:]:
+    if arg == "no-stamp":
+      is__stamped = False
+    elif arg.startswith("ref-") and len(arg) > 4:
+      ref = arg[4:]
+    elif arg.startswith("out-") and len(arg) > 4:
+      dirpa__out = pathlib.Path(arg[4:]).resolve()
+    else:
+      print(f"archive: unknown argument '{arg}'" ,file=sys.stderr)
+      return 2
+
+  try:
+    filepa__out = work(kind ,ref=ref ,dirpa__out=dirpa__out ,is__stamped=is__stamped)
+  except (RuntimeError ,subprocess.CalledProcessError ,OSError) as e:
+    print(f"archive: {e}" ,file=sys.stderr)
+    return 1
+  print(f"wrote {filepa__out}")
+  return 0
+
+
 if __name__ == "__main__":
-  raise SystemExit(CLI())
+  sys.exit(CLI())

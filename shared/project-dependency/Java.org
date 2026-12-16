@@ -1,7 +1,13 @@
 #+TITLE: Java Installation Guide
 #+AUTHOR: Project Administrator
 
-The Java half of Mosaic is compiled with javac and run with java. It uses nothing newer than Java 11, and nothing outside the JDK. Java.init, beside this file, uses the JDK linked here as jdk when there is one, and otherwise leaves the system's javac and java on PATH. It was last built with Eclipse Temurin JDK 25.0.5.1, a build of OpenJDK 25, the long term support release.
+A project's Java is compiled with javac and run with java; in the skeleton, that is tester/authored/Java/ExampleGreet_0.java, the skeleton's own test, and the Java half of Mosaic, the test bench it runs on. Java.init, beside this file, uses the JDK linked here as jdk when there is one, and otherwise leaves the system's javac and java on PATH. A project that needs a particular Java release says so in its own documents. The skeleton was last tested with Eclipse Temurin JDK 25.0.5.1, a build of OpenJDK 25, the long term support release.
+
+A JDK already downloaded for a sibling project, Mosaic for one, serves this project too: skip to step 2 and link the same directory. The link Mosaic uses shows which:
+
+#+begin_src bash
+readlink $REPO_HOME/../Mosaic/shared/project-dependency/jdk
+#+end_src
 
 * 1. Download the JDK beside the project
 
@@ -36,7 +42,7 @@ The word project in the link target is literal: it is the link to the directory 
 
 * 3. Check
 
-Take on a role again, so that Java.init runs, then:
+Leave the role shell and take the role on again, so that Java.init runs, then:
 
 #+begin_src bash
 echo $JAVA_HOME

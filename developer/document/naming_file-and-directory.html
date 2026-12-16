@@ -30,62 +30,78 @@
 
       <RT·TOC level="1"></RT·TOC>
 
-      <h1>Where the rules are</h1>
-      <p>
-        The rules for names are RT culture's, given in RT-Style, in <RT·code>naming.html</RT·code>, the one authority on how RT names things; where this document and it differ, it is right. This document gives how the rules apply to the files and directories of a Harmony project. Harmony's files and directories are program file system objects: their names follow the rules for identifiers.
-      </p>
+      <RT·section>
+        <RT·name>Where the rules are</RT·name>
+        <p>
+          The rules for names are RT culture's, given in RT-Style, in <RT·code>naming.html</RT·code>, the one authority on how RT names things; where this document and it differ, it is right. This document gives how the rules apply to the files and directories of a Harmony project. Harmony's files and directories are program file system objects: their names follow the rules for identifiers.
+        </p>
+      </RT·section>
 
-      <h1>Words and components</h1>
-      <p>
-        A name is made of components, the most general first, each later one narrowing it: <RT·code>introduction_Harmony</RT·code>, <RT·code>how-to_release</RT·code>, <RT·code>role-and-workflow_product-development</RT·code>.
-      </p>
-      <ol>
-        <li>Within a component, words are joined by a hyphen; components are joined by an underscore. The hyphen binds tighter, so a hyphenated name sits whole inside an underscore compound.</li>
-        <li>A proper noun keeps its own form and capitalization, as a component of its own: <RT·code>Man-In-Grey</RT·code>, <RT·code>RT-Style</RT·code>, <RT·code>Account-Tree</RT·code>.</li>
-        <li>A name says what the file is. <RT·code>Definition.py</RT·code> says nothing, since every Python file defines something.</li>
-        <li>Spaces are not used in program file names.</li>
-      </ol>
+      <RT·section>
+        <RT·name>Words and components</RT·name>
+        <p>
+          A name is made of components, the most general first, each later one narrowing it: <RT·code>introduction_Harmony</RT·code>, <RT·code>how-to_release</RT·code>, <RT·code>role-and-workflow_product-development</RT·code>.
+        </p>
+        <ol>
+          <li>Within a component, words are joined by a hyphen; components are joined by an underscore. The hyphen binds tighter, so a hyphenated name sits whole inside an underscore compound.</li>
+          <li>A proper noun keeps its own form and capitalization, as a component of its own: <RT·code>Man-In-Grey</RT·code>, <RT·code>RT-Style</RT·code>, <RT·code>Account-Tree</RT·code>.</li>
+          <li>A name says what the file is. <RT·code>Definition.py</RT·code> says nothing, since every Python file defines something.</li>
+          <li>Spaces are not used in program file names.</li>
+        </ol>
 
-      <h2>Where a hyphen is not allowed</h2>
-      <p>
-        Where a language forbids a hyphen in a name, such as the file name of a module the language imports by that name, the name is demoted: each hyphen becomes an underscore, and each underscore becomes a double underscore, so the demoted form can be turned back. <RT·code>Man-In-Grey_gate</RT·code> becomes <RT·code>Man_In_Grey__gate</RT·code>. The demoted form is used only where the language forces it.
-      </p>
+        <RT·section>
+          <RT·name>Where a hyphen is not allowed</RT·name>
+          <p>
+            Where a language forbids a hyphen in a name, such as the file name of a module the language imports by that name, the name is demoted: each hyphen becomes an underscore, and each underscore becomes a double underscore, so the demoted form can be turned back. <RT·code>Man-In-Grey_gate</RT·code> becomes <RT·code>Man_In_Grey__gate</RT·code>. The demoted form is used only where the language forces it.
+          </p>
+        </RT·section>
+      </RT·section>
 
-      <h1>Files holding code</h1>
-      <ol>
-        <li>A file that holds a single class has the same base name as that class. A file holding a class of primary importance and auxiliary classes carries the name of the primary class.</li>
-        <li>A module is a namespace. The file named for the namespace alone is its main module, such as <RT·code>Guard.py</RT·code>; a file specific to it carries the namespace before a middle dot, such as <RT·code>Guard·WellFormed.py</RT·code>; an application's files parallel these inside its own namespace, such as <RT·code>Emplace_Bio·Guard.py</RT·code>.</li>
-        <li>A directory already sets the namespace for the files in it, so the files inside a project's own directory do not repeat it.</li>
-      </ol>
+      <RT·section>
+        <RT·name>Files holding code</RT·name>
+        <ol>
+          <li>A file that holds a single class has the same base name as that class. A file holding a class of primary importance and auxiliary classes carries the name of the primary class.</li>
+          <li>A module is a namespace. The file named for the namespace alone is its main module, such as <RT·code>Guard.py</RT·code>; a file specific to it carries the namespace before a middle dot, such as <RT·code>Guard·WellFormed.py</RT·code>; an application's files parallel these inside its own namespace, such as <RT·code>Emplace_Bio·Guard.py</RT·code>.</li>
+          <li>A directory already sets the namespace for the files in it, so the files inside a project's own directory do not repeat it.</li>
+        </ol>
 
-      <h2>Suffixes</h2>
-      <p>
-        A file is given a further property by a dot suffix before its language's extension, and the build tools read these to know how to process it:
-      </p>
-      <ol>
-        <li><RT·code>.lib.c</RT·code> : library source, compiled to an object file and added to the project's library archive.</li>
-        <li><RT·code>.CLI.c</RT·code> : a program's source, made into a stand-alone executable.</li>
-        <li><RT·code>.kmod.c</RT·code> : kernel module source.</li>
-      </ol>
+        <RT·section>
+          <RT·name>Suffixes</RT·name>
+          <p>
+            A file is given a further property by a dot suffix before its language's extension, and the build tools read these to know how to process it:
+          </p>
+          <ol>
+            <li><RT·code>.lib.c</RT·code> : library source, compiled to an object file and added to the project's library archive.</li>
+            <li><RT·code>.CLI.c</RT·code> : a program's source, made into a stand-alone executable.</li>
+            <li><RT·code>.kmod.c</RT·code> : kernel module source.</li>
+          </ol>
+        </RT·section>
+      </RT·section>
 
-      <h1>Directories</h1>
-      <ol>
-        <li>A directory's name is a property each file in it has, so it is rarely plural: a directory of tests is named <RT·code>test</RT·code>. The introduction, <RT·code>document/introduction_Harmony.html</RT·code>, gives the order in which properties are preferred: role, provenance, capability, lifecycle, tracking.</li>
-        <li>A directory that is a package follows the convention for namespaces.</li>
-        <li>Source to be built is in <RT·code>developer/authored/&lt;Namespace&gt;.&lt;Tool&gt;</RT·code>, the suffix naming the build component that builds it, such as <RT·code>make</RT·code> for C, or <RT·code>copy</RT·code> for files used as they are.</li>
-        <li><RT·code>authored</RT·code> files were written by people, or by an AI working with them; <RT·code>made</RT·code> files are the products of tools.</li>
-      </ol>
+      <RT·section>
+        <RT·name>Directories</RT·name>
+        <ol>
+          <li>A directory's name is a property each file in it has, so it is rarely plural: a directory of tests is named <RT·code>test</RT·code>. The introduction, <RT·code>document/introduction_Harmony.html</RT·code>, gives the order in which properties are preferred: role, provenance, capability, lifecycle, tracking.</li>
+          <li>A directory that is a package follows the convention for namespaces.</li>
+          <li>Source to be built is in <RT·code>developer/authored/&lt;Namespace&gt;.&lt;Tool&gt;</RT·code>, the suffix naming the build component that builds it, such as <RT·code>make</RT·code> for C, or <RT·code>copy</RT·code> for files used as they are.</li>
+          <li><RT·code>authored</RT·code> files were written by people, or by an AI working with them; <RT·code>made</RT·code> files are the products of tools.</li>
+        </ol>
+      </RT·section>
 
-      <h1>Exercises</h1>
-      <h2>Exercise 1: Program file names</h2>
-      <p>
-        Rename the following poorly named files to strictly adhere to the RT naming conventions. Pay close attention to the language culture, the capitalization of acronyms, and the rule for spelling out abbreviations in outer scope identifiers.
-      </p>
-      <ul>
-        <li>A C-culture makefile that builds a target library and command line interface: <RT·code>target-lib-cli.mk</RT·code></li>
-        <li>A Lisp-culture source file for an HTML parsing module: <RT·code>html_parser_mod.el</RT·code></li>
-        <li>A C language source file that initializes an HTTP server: <RT·code>init-http-srv.c</RT·code></li>
-      </ul>
+      <RT·section>
+        <RT·name>Exercises</RT·name>
+        <RT·section>
+          <RT·name>Exercise 1: Program file names</RT·name>
+          <p>
+            Rename the following poorly named files to strictly adhere to the RT naming conventions. Pay close attention to the language culture, the capitalization of acronyms, and the rule for spelling out abbreviations in outer scope identifiers.
+          </p>
+          <ul>
+            <li>A C-culture makefile that builds a target library and command line interface: <RT·code>target-lib-cli.mk</RT·code></li>
+            <li>A Lisp-culture source file for an HTML parsing module: <RT·code>html_parser_mod.el</RT·code></li>
+            <li>A C language source file that initializes an HTTP server: <RT·code>init-http-srv.c</RT·code></li>
+          </ul>
+        </RT·section>
+      </RT·section>
 
     </RT·article>
   </body>

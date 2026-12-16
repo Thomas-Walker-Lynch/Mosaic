@@ -1,0 +1,45 @@
+# -*- mode: sh; sh-shell: bash; -*-
+# init files are bash script
+
+# Mosaic.init
+# --------------------------------------------------------------------------------
+# Put Mosaic's promoted work product on PYTHONPATH and CLASSPATH, so a test in
+# any role begins with 'import Mosaic', or imports from
+# com.ReasoningTechnology.Mosaic, and nothing more said. Mosaic is the test
+# bench; tester/authored/ExampleGreet_0.py, the skeleton's own test, uses it.
+#
+# Installation notes:
+#   1. Clone Mosaic beside this project, and check out the branch to test
+#      against; a release branch, release_v<major>, pins the project to a
+#      release:
+#        > cd $REPO_HOME/..
+#        > git clone https://github.com/Thomas-Walker-Lynch/Mosaic
+#   2. In Mosaic, build and promote, so that consumer/Python/Mosaic/ and
+#      consumer/Java/Mosaic.jar exist:
+#        > cd Mosaic
+#        > ./setup developer
+#        > build "*"
+#        > promote write
+#        > exit
+#   3. Here, link Mosaic's consumer directory, its work product and nothing
+#      else of it. The link is not tracked; each clone makes its own:
+#        > cd $REPO_HOME/shared/project-dependency
+#        > ln -s project/Mosaic/consumer Mosaic
+#   4. Leave each role shell and take the role on again: this file is read
+#      when a role is taken on, so a shell started before the link has no
+#      Mosaic on its paths.
+# Mosaic's document/introduction_Mosaic.html says why the link names
+# consumer/ and not the package inside it.
+
+mosaic_dp="$REPO_HOME/shared/project-dependency/Mosaic"
+if [[ -f "$mosaic_dp/Python/Mosaic/__init__.py" ]]; then
+  PYTHONPATH="$mosaic_dp/Python${PYTHONPATH:+:$PYTHONPATH}"
+  export PYTHONPATH
+elif [[ "$ROLE" == "administrator" ]]; then
+  echo "Mosaic.init: no $mosaic_dp/Python/Mosaic; link Mosaic's consumer directory, as the notes in Mosaic.init say"
+fi
+if [[ -f "$mosaic_dp/Java/Mosaic.jar" ]]; then
+  CLASSPATH="$mosaic_dp/Java/Mosaic.jar${CLASSPATH:+:$CLASSPATH}"
+  export CLASSPATH
+fi
+unset mosaic_dp

@@ -1,5 +1,9 @@
 # The Python tests, in the order test_all runs them, from the bottom of Mosaic up.
 # Each name is a program, run as '<name>.py run'; it passes when it exits with status 0.
+# The skeleton's own test, first: when it fails, the fault is in the skeleton,
+# the tools or the build of ExampleGreet, not in Mosaic.
+ExampleGreet_0
+# Mosaic's own tests follow.
 smoke
 Quantifier
 Logger

@@ -87,7 +87,7 @@
         > ln -s project/Mosaic/consumer Mosaic
       </RT·code>
       <p>
-        and writes <RT·code>Mosaic.init</RT·code> beside the link. As with any project dependency, the link is not tracked; each clone makes its own, following Harmony's <RT·code>how-to_add-project-dependency.html</RT·code>. The init file puts the Python package on <RT·code>PYTHONPATH</RT·code> and the jar on <RT·code>CLASSPATH</RT·code>, so a test in any role imports or loads Mosaic with nothing more said:
+        <RT·code>Mosaic.init</RT·code>, beside the link, comes with the Harmony skeleton, with notes on making the link. As with any project dependency, the link is not tracked; each clone makes its own, following Harmony's <RT·code>how-to_add-project-dependency.html</RT·code>. The init file puts the Python package on <RT·code>PYTHONPATH</RT·code> and the jar on <RT·code>CLASSPATH</RT·code>, so a test in any role imports or loads Mosaic with nothing more said:
       </p>
       <RT·code>
         # -*- mode: sh; sh-shell: bash; -*-
@@ -95,14 +95,15 @@
         # --------------------------------------------------------------------------------
         # Put Mosaic's promoted work product on PYTHONPATH and CLASSPATH. The Mosaic
         # project sits beside this one and has been built and promoted there; its
-        # consumer directory is linked here as Mosaic.
+        # consumer directory is linked here as Mosaic. (The installation notes
+        # in the file are left out here.)
 
         mosaic_dp="$REPO_HOME/shared/project-dependency/Mosaic"
         if [[ -f "$mosaic_dp/Python/Mosaic/__init__.py" ]]; then
           PYTHONPATH="$mosaic_dp/Python${PYTHONPATH:+:$PYTHONPATH}"
           export PYTHONPATH
         elif [[ "$ROLE" == "administrator" ]]; then
-          echo "Mosaic.init: no $mosaic_dp/Python/Mosaic; build and promote Mosaic"
+          echo "Mosaic.init: no $mosaic_dp/Python/Mosaic; link Mosaic's consumer directory, as the notes in Mosaic.init say"
         fi
         if [[ -f "$mosaic_dp/Java/Mosaic.jar" ]]; then
           CLASSPATH="$mosaic_dp/Java/Mosaic.jar${CLASSPATH:+:$CLASSPATH}"
@@ -111,10 +112,13 @@
         unset mosaic_dp
       </RT·code>
       <p>
-        A project in one language can leave out the other language's half. A Python test module then begins with <RT·code>import Mosaic</RT·code>, and a Java test imports from <RT·code>com.ReasoningTechnology.Mosaic</RT·code>.
+        A Python test module begins with <RT·code>import Mosaic</RT·code>, and a Java test imports from <RT·code>com.ReasoningTechnology.Mosaic</RT·code>.
       </p>
       <p>
         Harmony's <RT·code>shared/tool/setup</RT·code> sources each <RT·code>.init</RT·code> file once, when a role is taken on. A role shell started before the link was made, or before Mosaic was promoted, has no Mosaic on its paths, and its tests fail with <RT·code>ModuleNotFoundError: No module named 'Mosaic'</RT·code>. Leave the role and take it on again, and check with <RT·code>echo $PYTHONPATH</RT·code>.
+      </p>
+      <p>
+        Mosaic has <RT·code>Mosaic.init</RT·code> too, as part of the skeleton, and makes no link to itself. Harmony's <RT·code>shared/tool/setup</RT·code> passes over the <RT·code>.init</RT·code> file named for the project, so in Mosaic the file is not sourced, and Mosaic's own <RT·code>tester/tool/test_all</RT·code> puts Mosaic's <RT·code>consumer/</RT·code> on the paths of the tests it runs. The first of those tests is <RT·code>ExampleGreet_0</RT·code>, the skeleton's own test, run in Mosaic as in every project made from Harmony.
       </p>
 
       <h2>Where the link points</h2>

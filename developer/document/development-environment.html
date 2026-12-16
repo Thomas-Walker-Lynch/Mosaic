@@ -30,88 +30,102 @@
 
       <RT·TOC level="1"></RT·TOC>
 
-      <h1>Purpose</h1>
+      <RT·section>
+        <RT·name>Purpose</RT·name>
 
-      <p>
-        A Harmony project is worked on with a shell for each role, each kept in its own directory for the whole session. Which shells there are, what each is for, and why root's is kept out of the editor, is given in <RT·code>document/role-and-workflow_product-development.html</RT·code>, in its chapter "A shell for each role". This document explains how to set that arrangement up in Emacs. It is a guide, not a rule: where it and that chapter differ, the chapter is right.
-      </p>
+        <p>
+          A Harmony project is worked on with a shell for each role, each kept in its own directory for the whole session. Which shells there are, what each is for, and why root's is kept out of the editor, is given in <RT·code>document/role-and-workflow_product-development.html</RT·code>, in its chapter "A shell for each role". This document explains how to set that arrangement up in Emacs. It is a guide, not a rule: where it and that chapter differ, the chapter is right.
+        </p>
+      </RT·section>
 
-      <h1>Emacs</h1>
+      <RT·section>
+        <RT·name>Emacs</RT·name>
 
-      <p>
-        Emacs holds the role shells as buffers, one shell buffer for each, named for its role. Emacs's buffer list, <RT·code>C-x C-b</RT·code>, then reads as the session's layout:
-      </p>
+        <p>
+          Emacs holds the role shells as buffers, one shell buffer for each, named for its role. Emacs's buffer list, <RT·code>C-x C-b</RT·code>, then reads as the session's layout:
+        </p>
 
-      <RT·code>
-        . * administrator              40279 Shell:run        ~/project/Jizo/
-          * run                      2551302 Shell:run        ~/project/Jizo/scratchpad/
-          * developer                  81001 Shell:run        ~/project/Jizo/developer/
-          * tester                    456830 Shell:run        ~/project/Jizo/tester/
-            *scratch*                    147 Lisp Interaction
-         %* *Messages*                 22707 Messages
-      </RT·code>
+        <RT·code>
+          . * administrator              40279 Shell:run        ~/project/Jizo/
+            * run                      2551302 Shell:run        ~/project/Jizo/scratchpad/
+            * developer                  81001 Shell:run        ~/project/Jizo/developer/
+            * tester                    456830 Shell:run        ~/project/Jizo/tester/
+              *scratch*                    147 Lisp Interaction
+           %* *Messages*                 22707 Messages
+        </RT·code>
 
-      <p>
-        The last column is each shell's working directory, as Emacs follows it. The size column is the buffer's text: a shell buffer keeps everything printed in it, so the session's output can be searched with <RT·code>C-s</RT·code> and saved as a file.
-      </p>
+        <p>
+          The last column is each shell's working directory, as Emacs follows it. The size column is the buffer's text: a shell buffer keeps everything printed in it, so the session's output can be searched with <RT·code>C-s</RT·code> and saved as a file.
+        </p>
 
-      <h2>Making the shells</h2>
+        <RT·section>
+          <RT·name>Making the shells</RT·name>
 
-      <p>
-        <RT·code>M-x shell</RT·code> opens a shell in a buffer named <RT·code>*shell*</RT·code>, and called again it goes back to that buffer. Given a prefix argument, <RT·code>C-u M-x shell</RT·code>, it asks for the buffer's name, and a new name makes a new shell. So for each role:
-      </p>
+          <p>
+            <RT·code>M-x shell</RT·code> opens a shell in a buffer named <RT·code>*shell*</RT·code>, and called again it goes back to that buffer. Given a prefix argument, <RT·code>C-u M-x shell</RT·code>, it asks for the buffer's name, and a new name makes a new shell. So for each role:
+          </p>
 
-      <RT·code>
-        C-u M-x shell RET developer RET
-        cd ~/project/Jizo
-        ./setup developer
-      </RT·code>
+          <RT·code>
+            C-u M-x shell RET developer RET
+            cd ~/project/Jizo
+            ./setup developer
+          </RT·code>
 
-      <p>
-        <RT·code>setup</RT·code> starts the role's shell inside the buffer's shell, in the role's directory, or for the administrator in <RT·code>$REPO_HOME</RT·code>; <RT·code>exit</RT·code> leaves it, back to the shell the buffer started with. A buffer already open is renamed with <RT·code>M-x rename-buffer</RT·code>. The shell under no role is made the same way, named <RT·code>run</RT·code>, with <RT·code>cd ~/project/Jizo/scratchpad</RT·code> and no <RT·code>setup</RT·code>.
-      </p>
+          <p>
+            <RT·code>setup</RT·code> starts the role's shell inside the buffer's shell, in the role's directory, or for the administrator in <RT·code>$REPO_HOME</RT·code>; <RT·code>exit</RT·code> leaves it, back to the shell the buffer started with. A buffer already open is renamed with <RT·code>M-x rename-buffer</RT·code>. The shell under no role is made the same way, named <RT·code>run</RT·code>, with <RT·code>cd ~/project/Jizo/scratchpad</RT·code> and no <RT·code>setup</RT·code>.
+          </p>
+        </RT·section>
 
-      <h2>The role's environment in Emacs</h2>
+        <RT·section>
+          <RT·name>The role's environment in Emacs</RT·name>
 
-      <p>
-        A shell running in a buffer cannot change the environment of Emacs itself, and Emacs starts the programs it runs, such as those of <RT·code>M-x compile</RT·code> and <RT·code>M-x grep</RT·code>, with its own copy. So inside Emacs, <RT·code>setup</RT·code> runs <RT·code>env_to_emacs</RT·code>, from <RT·code>shared/tool</RT·code>, which gives the buffer the role's <RT·code>REPO_HOME</RT·code>, <RT·code>PROJECT</RT·code>, <RT·code>ROLE</RT·code> and <RT·code>PATH</RT·code>, with <RT·code>exec-path</RT·code> to match. A compile started from the developer's buffer then finds the developer's tools.
-      </p>
+          <p>
+            A shell running in a buffer cannot change the environment of Emacs itself, and Emacs starts the programs it runs, such as those of <RT·code>M-x compile</RT·code> and <RT·code>M-x grep</RT·code>, with its own copy. So inside Emacs, <RT·code>setup</RT·code> runs <RT·code>env_to_emacs</RT·code>, from <RT·code>shared/tool</RT·code>, which gives the buffer the role's <RT·code>REPO_HOME</RT·code>, <RT·code>PROJECT</RT·code>, <RT·code>ROLE</RT·code> and <RT·code>PATH</RT·code>, with <RT·code>exec-path</RT·code> to match. A compile started from the developer's buffer then finds the developer's tools.
+          </p>
 
-      <ol>
-        <li>The values are local to the one buffer whose shell ran <RT·code>setup</RT·code>, found by its process: the other buffers keep their own roles, and killing the buffer discards them.</li>
-        <li>Leaving a role started inside another, with <RT·code>exit</RT·code>, hands the buffer back the outer role's values.</li>
-        <li><RT·code>env_to_emacs</RT·code> reaches Emacs through <RT·code>emacsclient</RT·code>, so Emacs's server must be running: <RT·code>(server-start)</RT·code> in the init file, or <RT·code>M-x server-start</RT·code> once. Without it, <RT·code>setup</RT·code> says so, and the role's shell works as before, Emacs keeping its own environment.</li>
-      </ol>
+          <ol>
+            <li>The values are local to the one buffer whose shell ran <RT·code>setup</RT·code>, found by its process: the other buffers keep their own roles, and killing the buffer discards them.</li>
+            <li>Leaving a role started inside another, with <RT·code>exit</RT·code>, hands the buffer back the outer role's values.</li>
+            <li><RT·code>env_to_emacs</RT·code> reaches Emacs through <RT·code>emacsclient</RT·code>, so Emacs's server must be running: <RT·code>(server-start)</RT·code> in the init file, or <RT·code>M-x server-start</RT·code> once. Without it, <RT·code>setup</RT·code> says so, and the role's shell works as before, Emacs keeping its own environment.</li>
+          </ol>
+        </RT·section>
 
-      <h2>History in a shell buffer</h2>
+        <RT·section>
+          <RT·name>History in a shell buffer</RT·name>
 
-      <p>
-        A shell buffer has two histories. The shell keeps its own, read with <RT·code>history</RT·code>, and written to the history file when it exits. Emacs keeps the input typed in the buffer, its <RT·term>input ring</RT·term>, one for each buffer:
-      </p>
+          <p>
+            A shell buffer has two histories. The shell keeps its own, read with <RT·code>history</RT·code>, and written to the history file when it exits. Emacs keeps the input typed in the buffer, its <RT·term>input ring</RT·term>, one for each buffer:
+          </p>
 
-      <RT·code>
-        M-p, M-n      the previous or next input, to edit and send again
-        M-r           search back through the inputs, incrementally
-        C-c C-l       list the inputs in a buffer of their own
-        C-c C-o       delete the output of the last command
-        C-c C-r       move to the start of the last command's output
-      </RT·code>
+          <RT·code>
+            M-p, M-n      the previous or next input, to edit and send again
+            M-r           search back through the inputs, incrementally
+            C-c C-l       list the inputs in a buffer of their own
+            C-c C-o       delete the output of the last command
+            C-c C-r       move to the start of the last command's output
+          </RT·code>
 
-      <p>
-        As each buffer holds one role's work, <RT·code>M-r build</RT·code> in the developer's buffer finds builds, and <RT·code>M-r pass_</RT·code> in the administrator's finds the passes run, with nothing of the other roles among them.
-      </p>
+          <p>
+            As each buffer holds one role's work, <RT·code>M-r build</RT·code> in the developer's buffer finds builds, and <RT·code>M-r pass_</RT·code> in the administrator's finds the passes run, with nothing of the other roles among them.
+          </p>
+        </RT·section>
 
-      <h2>The working directory</h2>
+        <RT·section>
+          <RT·name>The working directory</RT·name>
 
-      <p>
-        Emacs follows a shell's working directory by watching the <RT·code>cd</RT·code>, <RT·code>pushd</RT·code> and <RT·code>popd</RT·code> commands typed in it, and uses it as the buffer's default directory: <RT·code>C-x C-f</RT·code> in the developer's buffer starts in <RT·code>developer/</RT·code>, and <RT·code>M-x compile</RT·code> runs there. A directory changed some other way is not seen: <RT·code>setup</RT·code> changes into the role's directory itself, and so does a script. When a buffer's directory is wrong, <RT·code>M-x dirs</RT·code> asks the shell, and puts Emacs right; Emacs's <RT·code>dirtrack-mode</RT·code>, which reads the directory from the prompt instead, keeps it right when the prompt shows the directory and <RT·code>dirtrack-list</RT·code> is set to match it. A role's shell staying in its directory keeps this right without thought.
-      </p>
+          <p>
+            Emacs follows a shell's working directory by watching the <RT·code>cd</RT·code>, <RT·code>pushd</RT·code> and <RT·code>popd</RT·code> commands typed in it, and uses it as the buffer's default directory: <RT·code>C-x C-f</RT·code> in the developer's buffer starts in <RT·code>developer/</RT·code>, and <RT·code>M-x compile</RT·code> runs there. A directory changed some other way is not seen: <RT·code>setup</RT·code> changes into the role's directory itself, and so does a script. When a buffer's directory is wrong, <RT·code>M-x dirs</RT·code> asks the shell, and puts Emacs right; Emacs's <RT·code>dirtrack-mode</RT·code>, which reads the directory from the prompt instead, keeps it right when the prompt shows the directory and <RT·code>dirtrack-list</RT·code> is set to match it. A role's shell staying in its directory keeps this right without thought.
+          </p>
+        </RT·section>
+      </RT·section>
 
-      <h1>Other environments</h1>
+      <RT·section>
+        <RT·name>Other environments</RT·name>
 
-      <p>
-        A chapter for Eclipse or IntelliJ IDEA waits for someone working in one of them: what was written for them earlier is old, and is not kept here.
-      </p>
+        <p>
+          A chapter for Eclipse or IntelliJ IDEA waits for someone working in one of them: what was written for them earlier is old, and is not kept here.
+        </p>
+      </RT·section>
 
     </RT·article>
   </body>

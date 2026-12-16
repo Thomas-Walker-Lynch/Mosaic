@@ -21,15 +21,13 @@ The script executes the following sequential lifecycle:
 """
 
 import sys ,os ,subprocess
+from datetime import datetime ,timezone
 from pathlib import Path
 
-def get_Z_date() -> str:
-  """Retrieves the current date utilizing the system Z timestamp tool."""
-  try:
-    res = subprocess.run(["Z" ,"format-%year-%month-%day"] ,capture_output=True ,text=True ,check=True)
-    return res.stdout.strip()
-  except Exception:
-    return "1970-01-01"
+def date__UTC() -> str:
+  """UTC <YYYY-MM-DD>, today's date in UTC, the zone first, as the version
+  lines write it."""
+  return datetime.now(timezone.utc).strftime("UTC %Y-%m-%d")
 
 def uncommitted(repo_path: Path) -> list[str] | None:
   """Returns the lines of 'git status --porcelain' for the skeleton: one per
@@ -84,7 +82,7 @@ def work(repo_path: Path ,project_name: str ,remotes: list[str]) -> int:
 
   # Record the lineage in the shared version history
   version_file = dest_path / "shared" / "tool" / "version"
-  date_str = get_Z_date()
+  date_str = date__UTC()
   version_line = f"echo \"{dest_path.name} v0.1 {date_str}\"\n"
   
   if version_file.exists():

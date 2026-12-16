@@ -63,7 +63,13 @@ umask 0077
 #   The top-level setup then puts the role's tool directory in front of these.
 
   # Project dependencies: source each .init file. Each prepends its own entries.
+  #   A project does not depend on itself, so the .init file named for the
+  #   project is passed over. The skeleton gives every project Mosaic.init, for
+  #   testing with Mosaic; in Mosaic itself the file stays, so that the
+  #   skeleton is unchanged there, and is not sourced. Mosaic's own test_all
+  #   puts Mosaic's consumer/ on the paths of the tests it runs.
   for init_file in "$REPO_HOME/shared/project-dependency/"*.init; do
+    [[ "$(basename "$init_file" .init)" == "$PROJECT" ]] && continue
     if [[ -f "$init_file" ]]; then
       source "$init_file"
     fi

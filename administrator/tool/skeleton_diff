@@ -1,8 +1,41 @@
 #!/usr/bin/env python3
 # -*- mode: python; coding: utf-8; python-indent-offset: 2; indent-tabs-mode: nil -*-
+"""
+skeleton_diff
+
+Compares a project with Harmony, and changes nothing. What is skeleton, and
+how each skeleton file is carried into a project, is read from
+skeleton_update, beside this file, so the two tools agree:
+
+  skip      README.md, LICENSE and 0pus_Harmony: the project has its own;
+            not compared (the Opus file is checked for its name)
+  merged    .gitignore and shared/tool/version: drift when skeleton_update
+            would change the project's copy
+  seed      the role setup hooks, project.mk, test_all and the test lists:
+            the project's own once made; missing is drift, differing is
+            listed for information
+  skeleton  every other file of Harmony's, ExampleGreet and its tests
+            included: drift when the project's copy differs
+
+Files in authored directories are compared only where Harmony has them; the
+project's own authored files are not listed.
+"""
 
 import sys ,os ,filecmp ,stat ,subprocess
+import importlib.util ,importlib.machinery
 from pathlib import Path
+
+def skeleton_update__load():
+  """skeleton_update, the program beside this one, as a module."""
+  path = Path(__file__).resolve().parent / "skeleton_update"
+  sys.dont_write_bytecode = True   # leave no __pycache__ in administrator/tool
+  loader = importlib.machinery.SourceFileLoader("skeleton_update" ,str(path))
+  spec = importlib.util.spec_from_loader("skeleton_update" ,loader)
+  module = importlib.util.module_from_spec(spec)
+  loader.exec_module(module)
+  return module
+
+skeleton_update = skeleton_update__load()
 
 def get_project_name(repo_path: Path) -> str:
   return repo_path.resolve().name
@@ -76,6 +109,7 @@ def CLI(argv=None) -> int:
   
   perms_only_changes = []
   added_files = []
+  seed_differs = []
   
   # --- Section 1: Opus File Structural Audit ---
   project_opus = f"0pus_{project_name}"
@@ -93,7 +127,7 @@ def CLI(argv=None) -> int:
     opus_warnings.append(f"Expected Opus file '{project_opus}' is MISSING from project root.")
 
   # Semantic boundaries: isolate the skeleton by ignoring user zones
-  IGNORED_DIRS = {".git" ,"scratchpad" ,"consumer" ,"authored" ,"__pycache__"}
+  IGNORED_DIRS = {".git" ,"scratchpad" ,"consumer" ,"__pycache__"}
   IGNORED_EXTS = {".pyc" ,".pyo" ,".swp" ,".bak"}
 
   def is_ignored(path_obj: Path) -> bool:
@@ -126,6 +160,16 @@ def CLI(argv=None) -> int:
 
   harmony_files ,harmony_source = listed_files(harmony_dir)
   project_files ,project_source = listed_files(project_dir)
+
+  # skip files are not compared; an authored file is compared only where
+  # Harmony has it, so the project's own authored files are left out
+  def is_authored(rel): return "authored" in Path(rel).parts
+  harmony_files = {TM_r for TM_r in harmony_files if skeleton_update.skeleton__kind(TM_r) != "skip" or TM_r == harmony_opus}
+  project_files = {
+    TM_r for TM_r in project_files
+    if (TM_r == project_opus or TM_r.startswith("0pus_") or skeleton_update.skeleton__kind(TM_r) != "skip")
+    and (not is_authored(TM_r) or TM_r in harmony_files)
+  }
 
   # Align the Opus file names for comparison
   if project_opus in project_files:
@@ -161,6 +205,16 @@ def CLI(argv=None) -> int:
         perms_differ = (h_perms != p_perms)
         
         display_str = f"({h_perms}, {p_perms}) {TM_rel}" if perms_differ else TM_rel
+        kind = skeleton_update.skeleton__kind(TM_rel)
+        if kind == "seed":
+          if not filecmp.cmp(h_abs ,p_abs ,shallow=False): seed_differs.append(TM_rel)
+          continue
+        if kind == "merged":
+          h_text = h_abs.read_text(encoding="utf-8")
+          p_text = p_abs.read_text(encoding="utf-8")
+          merged = skeleton_update.MERGE_FUNCTION[TM_rel](p_text ,h_text ,project_name)
+          if merged != p_text: mod_harmony_newer.append(f"{TM_rel}  (skeleton_update would merge Harmony's lines into it)")
+          continue
         content_differs = not filecmp.cmp(h_abs ,p_abs ,shallow=False)
 
         if content_differs:
@@ -228,10 +282,19 @@ def CLI(argv=None) -> int:
     for TM_f in perms_only_changes:
       print(f"  * {TM_f}")
 
-  print("\n5. Project-Specific Files (Not in Harmony)")
+  print("\n5. Seed Files (the project's own, differing from Harmony's)")
+  print("-" * 20)
+  if not seed_differs:
+    print("  [OK] Each seed file is as Harmony has it.")
+  else:
+    print("  [INFO] For information: skeleton_update keeps these; carry a change of Harmony's by hand.")
+    for TM_f in seed_differs:
+      print(f"  = {TM_f}")
+
+  print("\n6. Project-Specific Files (Not in Harmony)")
   print("-" * 20)
   if not added_files:
-    print("  [INFO] No additional files outside the standard skeleton.")
+    print("  [INFO] No additional files outside the standard skeleton and authored directories.")
   else:
     for TM_f in added_files:
       print(f"  + {TM_f}")

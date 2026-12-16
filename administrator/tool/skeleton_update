@@ -5,7 +5,10 @@ skeleton_update
 
 Brings a project onto the current Harmony skeleton. Skeleton files are
 copied in from a Harmony checkout, and .gitignore and shared/tool/version are
-merged with the project's own lines. The project's files are then sorted:
+merged with the project's own lines. Seed files, which Harmony gives a new
+project to start from and the project then makes its own, such as the role
+setup hooks, test_all and the test lists, are added when the project lacks
+them, and never replaced. The project's files are then sorted:
 
   a file in a place Harmony has, such as developer/authored/ or a directory
   of the skeleton, stays where it is;
@@ -56,10 +59,33 @@ DEPRECATED_DIR = "developer/authored/deprecated"
 
 # Skeleton files a project does not take: it has its own.
 SKELETON_SKIP_FILE = {"README.md" ,"LICENSE" ,"0pus_Harmony"}
-SKELETON_SKIP_TREE = ("developer/authored/ExampleGreet.make/",)
+SKELETON_SKIP_TREE = ()
 
 # Skeleton files merged with the project's version rather than replaced.
 MERGED_FILE = (".gitignore" ,"shared/tool/version")
+
+# Seed files: Harmony gives them to a new project to start from, and the
+# project then makes them its own. Added when missing, never replaced.
+# ExampleGreet, developer/authored/ExampleGreet.make/, and its tests,
+# tester/authored/<language>/ExampleGreet_0.*, are not seeds: they are the
+# skeleton's own test, the same in every project, and kept current.
+SEED_FILE = (
+  "administrator/tool/setup",
+  "developer/tool/setup",
+  "tester/tool/setup",
+  "developer/tool/build_component/project.mk",
+  "tester/tool/test_all",
+  "tester/authored/Java/list_test.txt",
+  "tester/authored/Python/list_test.txt",
+)
+
+def skeleton__kind(rel):
+  """What a file of Harmony's is to a project: 'skip', 'merged', 'seed' or
+  'skeleton'. skeleton_diff reads the skeleton through this function."""
+  if rel in SKELETON_SKIP_FILE or in_tree(rel ,SKELETON_SKIP_TREE): return "skip"
+  if rel in MERGED_FILE: return "merged"
+  if rel in SEED_FILE: return "seed"
+  return "skeleton"
 
 # Files at the top of a project that belong to the project.
 PROJECT_ROOT_FILE = {"LICENSE" ,"README.md" ,".gitattributes" ,".gitmodules"}
@@ -129,6 +155,8 @@ class Log:
       ("skeleton replaced" ,"skeleton files replaced"),
       ("skeleton current" ,"skeleton files already current"),
       ("skeleton kept" ,"skeleton files kept in the project's own version"),
+      ("seed added" ,"seed files added"),
+      ("seed kept" ,"seed files kept: the project's own"),
       ("merged" ,"files merged with the skeleton"),
       ("merged current" ,"merged files already current"),
       ("kept" ,"project files kept in place"),
@@ -398,6 +426,16 @@ def step_skeleton(project ,harmony ,skeleton_list ,plan ,log ,preview):
       continue
     src = harmony / rel
     dst = project / rel
+    if rel in SEED_FILE:
+      if dst.exists() or dst.is_symlink():
+        if not same_leaf(src ,dst):
+          log.line("kept" ,rel ,"seed: the project's own; skeleton_diff shows Harmony's changes")
+        log.tally("seed kept")
+      else:
+        copy_leaf(src ,dst ,preview)
+        log.line("added" ,rel ,"seed: the project's own from now on")
+        log.tally("seed added")
+      continue
     if dst.exists() or dst.is_symlink():
       if same_leaf(src ,dst):
         log.tally("skeleton current")

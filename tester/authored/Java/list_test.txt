@@ -2,6 +2,10 @@
 # Each name is a class with a main; it passes when it exits with status 0.
 # TestClasses_0, TestClasses_1 and TestClasses_2 are classes the Dispatcher
 # tests reach into, not tests.
+# The skeleton's own test, first: when it fails, the fault is in the skeleton,
+# the tools or the build of ExampleGreet, not in Mosaic.
+ExampleGreet_0
+# Mosaic's own tests follow.
 smoke
 Logger
 Util

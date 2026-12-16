@@ -30,151 +30,173 @@
 
       <RT·TOC level="1"></RT·TOC>
 
-      <h1>Single-file C source</h1>
-      <p>
-        The RT C language culture abandons the traditional separation of declarations into <RT·code>.h</RT·code> header files and definitions into <RT·code>.c</RT·code> source files. A developer integrates the interface and the implementation into a single file. 
-      </p>
-      <p>
-        When a person includes the file using an <RT·code>#include</RT·code> directive, the file exposes only its interface. When the build system compiles the file into an object, a preprocessor macro acts as an implementation gate to compile the definitions. This keeps the source tree clean and ensures the interface and implementation never fall out of synchronization.
-      </p>
+      <RT·section>
+        <RT·name>Single-file C source</RT·name>
+        <p>
+          The RT C language culture abandons the traditional separation of declarations into <RT·code>.h</RT·code> header files and definitions into <RT·code>.c</RT·code> source files. A developer integrates the interface and the implementation into a single file. 
+        </p>
+        <p>
+          When a person includes the file using an <RT·code>#include</RT·code> directive, the file exposes only its interface. When the build system compiles the file into an object, a preprocessor macro acts as an implementation gate to compile the definitions. This keeps the source tree clean and ensures the interface and implementation never fall out of synchronization.
+        </p>
+      </RT·section>
 
-      <h1>Ad hoc namespaces</h1>
-      <p>
-        The C language lacks native namespaces. To prevent symbol collisions in large projects, RT code format uses a center dot (<RT·code>·</RT·code>) to denote ad hoc namespaces within identifiers. 
-      </p>
-      <p>
-        A programmer maps the directory structure directly to these namespaces. For example, a file located at <RT·code>authored/ExampleGreet.make/Math.lib.c</RT·code> belongs to the <RT·code>ExampleGreet</RT·code> namespace and defines the <RT·code>Math</RT·code> module; the directory's suffix, <RT·code>make</RT·code>, names the build component that builds it. 
-      </p>
-      <ul>
-        <li>Types and modules use <RT·code>PascalCase</RT·code>.</li>
-        <li>Functions and variables use <RT·code>snake_case</RT·code>.</li>
-      </ul>
-      <p>
-        An exported function from this module carries the full namespace and module prefix, such as <RT·code>ExampleGreet·Math·add</RT·code>.
-      </p>
+      <RT·section>
+        <RT·name>Ad hoc namespaces</RT·name>
+        <p>
+          The C language lacks native namespaces. To prevent symbol collisions in large projects, RT code format uses a center dot (<RT·code>·</RT·code>) to denote ad hoc namespaces within identifiers. 
+        </p>
+        <p>
+          A programmer maps the directory structure directly to these namespaces. For example, a file located at <RT·code>authored/ExampleGreet.make/Math.lib.c</RT·code> belongs to the <RT·code>ExampleGreet</RT·code> namespace and defines the <RT·code>Math</RT·code> module; the directory's suffix, <RT·code>make</RT·code>, names the build component that builds it. 
+        </p>
+        <ul>
+          <li>Types and modules use <RT·code>PascalCase</RT·code>.</li>
+          <li>Functions and variables use <RT·code>snake_case</RT·code>.</li>
+        </ul>
+        <p>
+          An exported function from this module carries the full namespace and module prefix, such as <RT·code>ExampleGreet·Math·add</RT·code>.
+        </p>
+      </RT·section>
 
-      <h1>The implementation gate</h1>
-      <p>
-        To achieve the single-file source pattern, the code relies on two preprocessor constructs:
-      </p>
-      <ul>
-        <li><strong>Include Guard:</strong> The entire file is wrapped in an include guard using the <RT·code>·ONCE</RT·code> suffix. This prevents redeclaration errors if the file is included multiple times.</li>
-        <li><strong>Implementation Block:</strong> The definitions are wrapped in a single <RT·code>#ifdef</RT·code> block using the exact namespace and module name. The build system dynamically injects this macro via a <RT·code>-D</RT·code> compiler flag when building the module's specific object file.</li>
-      </ul>
-      
-      <h2>Build system mechanics</h2>
-      <p>
-        When a consumer file, such as <RT·code>hello.CLI.c</RT·code>, contains <RT·code>#include "Math.lib.c"</RT·code>, the compiler processes the file without the <RT·code>ExampleGreet·Math</RT·code> macro defined. It skips the implementation and reads only the function prototype.
-      </p>
-      <p>
-        When the orchestrator compiles the library object, it evaluates the target name and explicitly passes <RT·code>-DExampleGreet·Math</RT·code> to the compiler. This unlocks the gate, compiling the machine code for the definitions into <RT·code>Math.lib.o</RT·code>.
-      </p>
+      <RT·section>
+        <RT·name>The implementation gate</RT·name>
+        <p>
+          To achieve the single-file source pattern, the code relies on two preprocessor constructs:
+        </p>
+        <ul>
+          <li><strong>Include Guard:</strong> The entire file is wrapped in an include guard using the <RT·code>·ONCE</RT·code> suffix. This prevents redeclaration errors if the file is included multiple times.</li>
+          <li><strong>Implementation Block:</strong> The definitions are wrapped in a single <RT·code>#ifdef</RT·code> block using the exact namespace and module name. The build system dynamically injects this macro via a <RT·code>-D</RT·code> compiler flag when building the module's specific object file.</li>
+        </ul>
 
-      <h2>Example: Math.lib.c</h2>
-      <p>
-        The following example demonstrates the complete structure.
-      </p>
+        <RT·section>
+          <RT·name>Build system mechanics</RT·name>
+          <p>
+            When a consumer file, such as <RT·code>hello.CLI.c</RT·code>, contains <RT·code>#include "Math.lib.c"</RT·code>, the compiler processes the file without the <RT·code>ExampleGreet·Math</RT·code> macro defined. It skips the implementation and reads only the function prototype.
+          </p>
+          <p>
+            When the orchestrator compiles the library object, it evaluates the target name and explicitly passes <RT·code>-DExampleGreet·Math</RT·code> to the compiler. This unlocks the gate, compiling the machine code for the definitions into <RT·code>Math.lib.o</RT·code>.
+          </p>
+        </RT·section>
 
-      <RT·code>
-        #ifndef ExampleGreet·Math·ONCE
-        #define ExampleGreet·Math·ONCE
+        <RT·section>
+          <RT·name>Example: Math.lib.c</RT·name>
+          <p>
+            The following example demonstrates the complete structure.
+          </p>
 
-        int ExampleGreet·Math·add(int a ,int b);
+          <RT·code>
+            #ifndef ExampleGreet·Math·ONCE
+            #define ExampleGreet·Math·ONCE
 
-        #ifdef ExampleGreet·Math
+            int ExampleGreet·Math·add(int a ,int b);
 
-        int ExampleGreet·Math·add(int a ,int b){
-          return a + b;
-        }
+            #ifdef ExampleGreet·Math
 
-        #endif // ExampleGreet·Math
-        #endif // ExampleGreet·Math·ONCE
-      </RT·code>
+            int ExampleGreet·Math·add(int a ,int b){
+              return a + b;
+            }
 
-      <h2>Cross-module dependencies</h2>
-      <p>
-        When one module depends on another, the developer directly includes the library source file. For example, if the Greeter module requires the Math module, the file <RT·code>Greeter.lib.c</RT·code> will contain:
-      </p>
-      <RT·code>
-        #include "Math.lib.c"
-      </RT·code>
-      <p>
-        Because every file is protected by a <RT·code>·ONCE</RT·code> include guard, it is safe for multiple modules to include the same dependency. The preprocessor will expand the interface once per translation unit.
-      </p>
+            #endif // ExampleGreet·Math
+            #endif // ExampleGreet·Math·ONCE
+          </RT·code>
+        </RT·section>
 
-      <h2>Information hiding</h2>
-      <p>
-        To define internal helper functions or private data that should not be exposed in the module's public interface, a programmer places them strictly inside the <RT·code>#ifdef</RT·code> implementation block.
-      </p>
-      <p>
-        To prevent these internal symbols from leaking into the global namespace during linking, they must be given internal linkage. The RT skeleton provides the <RT·code>Local</RT·code> macro (defined as <RT·code>static</RT·code> in <RT·code>RT_global.h</RT·code>) for this exact purpose.
-      </p>
-      <RT·code>
-        #ifdef ExampleGreet·Math
+        <RT·section>
+          <RT·name>Cross-module dependencies</RT·name>
+          <p>
+            When one module depends on another, the developer directly includes the library source file. For example, if the Greeter module requires the Math module, the file <RT·code>Greeter.lib.c</RT·code> will contain:
+          </p>
+          <RT·code>
+            #include "Math.lib.c"
+          </RT·code>
+          <p>
+            Because every file is protected by a <RT·code>·ONCE</RT·code> include guard, it is safe for multiple modules to include the same dependency. The preprocessor will expand the interface once per translation unit.
+          </p>
+        </RT·section>
 
-        Local int internal_helper(int val){
-          return val * 2;
-        }
+        <RT·section>
+          <RT·name>Information hiding</RT·name>
+          <p>
+            To define internal helper functions or private data that should not be exposed in the module's public interface, a programmer places them strictly inside the <RT·code>#ifdef</RT·code> implementation block.
+          </p>
+          <p>
+            To prevent these internal symbols from leaking into the global namespace during linking, they must be given internal linkage. The RT skeleton provides the <RT·code>Local</RT·code> macro (defined as <RT·code>static</RT·code> in <RT·code>RT_global.h</RT·code>) for this exact purpose.
+          </p>
+          <RT·code>
+            #ifdef ExampleGreet·Math
 
-        int ExampleGreet·Math·add(int a ,int b){
-          return internal_helper(a) + b;
-        }
+            Local int internal_helper(int val){
+              return val * 2;
+            }
 
-        #endif // ExampleGreet·Math
-      </RT·code>
+            int ExampleGreet·Math·add(int a ,int b){
+              return internal_helper(a) + b;
+            }
 
-      <h2>Executable entry points</h2>
-      <p>
-        Programs intended to be compiled into standalone executables use the <RT·code>.CLI.c</RT·code> suffix. These files consume the library modules but do not define their own namespaces or include guards, as they are never included by other files.
-      </p>
-      <p>
-        A <RT·code>.CLI.c</RT·code> file includes the necessary <RT·code>.lib.c</RT·code> files, parses command-line arguments in the <RT·code>main</RT·code> function, and passes native data types to a dedicated <RT·code>CLI()</RT·code> function to orchestrate the core logic.
-      </p>
+            #endif // ExampleGreet·Math
+          </RT·code>
+        </RT·section>
 
-      <h1>Directory structure and namespaces</h1>
-      <p>
-        The physical layout of the <RT·code>authored</RT·code> directory dictates how the build finds the source code. Each namespace is a directory <RT·code>developer/authored/&lt;Namespace&gt;.make</RT·code>, such as <RT·code>developer/authored/ExampleGreet.make/</RT·code>, holding its <RT·code>.lib.c</RT·code>, <RT·code>.CLI.c</RT·code> and <RT·code>.kmod.c</RT·code> files. <RT·code>build</RT·code> passes over a directory without a suffix, with a warning, so there is no flat layout: source that is to be built is in a namespace.
-      </p>
-      <p>
-        Make settings for every namespace go in <RT·code>developer/tool/build_component/project.mk</RT·code>; those for one namespace, in a <RT·code>.mk</RT·code> file beside its source, such as <RT·code>authored/ExampleGreet.make/ExampleGreet.mk</RT·code>, which is staged and promoted with the namespace's library.
-      </p>
+        <RT·section>
+          <RT·name>Executable entry points</RT·name>
+          <p>
+            Programs intended to be compiled into standalone executables use the <RT·code>.CLI.c</RT·code> suffix. These files consume the library modules but do not define their own namespaces or include guards, as they are never included by other files.
+          </p>
+          <p>
+            A <RT·code>.CLI.c</RT·code> file includes the necessary <RT·code>.lib.c</RT·code> files, parses command-line arguments in the <RT·code>main</RT·code> function, and passes native data types to a dedicated <RT·code>CLI()</RT·code> function to orchestrate the core logic.
+          </p>
+        </RT·section>
+      </RT·section>
 
-      <h1>Making the code</h1>
-      <p>
-        The developer builds with <RT·code>build</RT·code>, in the developer role. It takes namespaces, or patterns matching them, each followed by the arguments for its build component, separated by colons; without arguments a namespace is given <RT·code>all</RT·code>. Given nothing, <RT·code>build</RT·code> prints its usage and the namespaces it found.
-      </p>
+      <RT·section>
+        <RT·name>Directory structure and namespaces</RT·name>
+        <p>
+          The physical layout of the <RT·code>authored</RT·code> directory dictates how the build finds the source code. Each namespace is a directory <RT·code>developer/authored/&lt;Namespace&gt;.make</RT·code>, such as <RT·code>developer/authored/ExampleGreet.make/</RT·code>, holding its <RT·code>.lib.c</RT·code>, <RT·code>.CLI.c</RT·code> and <RT·code>.kmod.c</RT·code> files. <RT·code>build</RT·code> passes over a directory without a suffix, with a warning, so there is no flat layout: source that is to be built is in a namespace.
+        </p>
+        <p>
+          Make settings for every namespace go in <RT·code>developer/tool/build_component/project.mk</RT·code>; those for one namespace, in a <RT·code>.mk</RT·code> file beside its source, such as <RT·code>authored/ExampleGreet.make/ExampleGreet.mk</RT·code>, which is staged and promoted with the namespace's library.
+        </p>
+      </RT·section>
 
-      <RT·code>
-        > build &lt;namespace&gt;[:&lt;argument&gt;]* ...
-      </RT·code>
+      <RT·section>
+        <RT·name>Making the code</RT·name>
+        <p>
+          The developer builds with <RT·code>build</RT·code>, in the developer role. It takes namespaces, or patterns matching them, each followed by the arguments for its build component, separated by colons; without arguments a namespace is given <RT·code>all</RT·code>. Given nothing, <RT·code>build</RT·code> prints its usage and the namespaces it found.
+        </p>
 
-      <p>
-        To build the <RT·code>ExampleGreet</RT·code> code, a person issues the following command from the developer workspace:
-      </p>
+        <RT·code>
+          > build &lt;namespace&gt;[:&lt;argument&gt;]* ...
+        </RT·code>
 
-      <RT·code>
-        > build ExampleGreet
-      </RT·code>
+        <p>
+          To build the <RT·code>ExampleGreet</RT·code> code, a person issues the following command from the developer workspace:
+        </p>
 
-      <p>
-        Behind the scenes, <RT·code>build</RT·code> runs the build component the directory's suffix names, <RT·code>developer/tool/build_component/make</RT·code>, with the namespace in the environment. The component points the source directory at <RT·code>authored/ExampleGreet.make</RT·code> and the products at <RT·code>scratchpad/made/ExampleGreet</RT·code>, then runs GNU make on <RT·code>shared/tool/makefile/Harmony.mk</RT·code>, which injects the namespace macros during compilation. <RT·code>build "ExampleGreet:clean:all"</RT·code> cleans, then builds again.
-      </p>
-      <p>
-         The makefile compiles the <RT·code>.lib.c</RT·code> files into object files under <RT·code>scratchpad/build/object/</RT·code>, archives them into a library file, <RT·code>lib&lt;project&gt;.a</RT·code>, and links the <RT·code>.CLI.c</RT·code> objects into standalone executables. The library and the executables are placed in <RT·code>scratchpad/made/ExampleGreet/</RT·code>.
-      </p>
+        <RT·code>
+          > build ExampleGreet
+        </RT·code>
 
-      <h1>Promoting the artifacts</h1>
-      <p>
-        Artifacts resting in the scratchpad are volatile and private to the developer. To share the executables and libraries with the rest of the project (such as the tester or consumer roles), the developer must promote them.
-      </p>
-      
-      <RT·code>
-        > promote write
-      </RT·code>
+        <p>
+          Behind the scenes, <RT·code>build</RT·code> runs the build component the directory's suffix names, <RT·code>developer/tool/build_component/make</RT·code>, with the namespace in the environment. The component points the source directory at <RT·code>authored/ExampleGreet.make</RT·code> and the products at <RT·code>scratchpad/made/ExampleGreet</RT·code>, then runs GNU make on <RT·code>shared/tool/makefile/Harmony.mk</RT·code>, which injects the namespace macros during compilation. <RT·code>build "ExampleGreet:clean:all"</RT·code> cleans, then builds again.
+        </p>
+        <p>
+           The makefile compiles the <RT·code>.lib.c</RT·code> files into object files under <RT·code>scratchpad/build/object/</RT·code>, archives them into a library file, <RT·code>lib&lt;project&gt;.a</RT·code>, and links the <RT·code>.CLI.c</RT·code> objects into standalone executables. The library and the executables are placed in <RT·code>scratchpad/made/ExampleGreet/</RT·code>.
+        </p>
+      </RT·section>
 
-      <p>
-        The <RT·code>promote</RT·code> tool compares the contents of <RT·code>developer/scratchpad/made/</RT·code> against <RT·code>consumer/</RT·code>. It atomically copies any new or updated files to the consumer workspace, stripping write permissions to enforce the immutability of the deployment target. Once promoted, the <RT·code>hello</RT·code> executable is ready for testing.
-      </p>
+      <RT·section>
+        <RT·name>Promoting the artifacts</RT·name>
+        <p>
+          Artifacts resting in the scratchpad are volatile and private to the developer. To share the executables and libraries with the rest of the project (such as the tester or consumer roles), the developer must promote them.
+        </p>
+
+        <RT·code>
+          > promote write
+        </RT·code>
+
+        <p>
+          The <RT·code>promote</RT·code> tool compares the contents of <RT·code>developer/scratchpad/made/</RT·code> against <RT·code>consumer/</RT·code>. It atomically copies any new or updated files to the consumer workspace, stripping write permissions to enforce the immutability of the deployment target. Once promoted, the <RT·code>hello</RT·code> executable is ready for testing.
+        </p>
+      </RT·section>
 
     </RT·article>
   </body>

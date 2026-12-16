@@ -24,107 +24,132 @@
     <RT·article>
       <RT·title
         author="Thomas Walker Lynch"
-        date="2026-12-01"
+        date="2026-12-15"
         title="How to add a project dependency">
       </RT·title>
 
       <RT·TOC level="1"></RT·TOC>
 
-      <h1>Project dependencies</h1>
+      <RT·section>
+        <RT·name>Project dependencies</RT·name>
 
-      <p>
-        A <RT·term>project dependency</RT·term> is software the project uses but did not author: a language toolchain, a library, a tool, or another project. A dependency is installed outside the project, as a sibling directory of it, and is linked into the project under <RT·code>shared/project-dependency</RT·code>.
-      </p>
+        <p>
+          A <RT·term>project dependency</RT·term> is software the project uses but did not author: a language toolchain, a library, a tool, or another project. A dependency is installed outside the project, as a sibling directory of it, and is linked into the project under <RT·code>shared/project-dependency</RT·code>.
+        </p>
 
-      <p>
-        Getting an arbitrary piece of software working is different every time, so the administrator is free to do whatever a dependency needs inside <RT·code>shared/project-dependency</RT·code>. The skeleton relies on only the few conventions given in the next section.
-      </p>
+        <p>
+          Getting an arbitrary piece of software working is different every time, so the administrator is free to do whatever a dependency needs inside <RT·code>shared/project-dependency</RT·code>. The skeleton relies on only the few conventions given in the next section.
+        </p>
+      </RT·section>
 
-      <h1>What the skeleton relies on</h1>
+      <RT·section>
+        <RT·name>What the skeleton relies on</RT·name>
 
-      <ul>
-        <li><RT·code>project</RT·code> : A link to <RT·code>../../../</RT·code>, the directory that holds this project and its siblings. It comes with the skeleton, and is tracked. Links to dependencies are made through it, so they are relative, and each clone makes its own.</li>
-        <li><RT·code>&lt;name&gt;.init</RT·code> : A bash script that every role setup sources, for every role, each time a person takes on a role. It puts the dependency into the environment, typically by adding to <RT·code>PATH</RT·code> or exporting variables.</li>
-        <li><RT·code>&lt;name&gt;.org</RT·code> or <RT·code>&lt;name&gt;.html</RT·code> : Notes on how the dependency was installed, so that each team member can repeat the installation after cloning. Short notes may instead be comments at the top of <RT·code>&lt;name&gt;.init</RT·code>.</li>
-        <li><RT·code>&lt;name&gt;.install</RT·code> : Optional. A script that carries out the installation, where it can be automated. A person runs it; setup never does.</li>
-        <li><RT·code>.gitignore</RT·code> : Belongs to the administrator. It decides which of the files in the directory are tracked.</li>
-      </ul>
+        <ul>
+          <li><RT·code>project</RT·code> : A link to <RT·code>../../../</RT·code>, the directory that holds this project and its siblings. It comes with the skeleton, and is tracked. Links to dependencies are made through it, so they are relative, and each clone makes its own.</li>
+          <li><RT·code>&lt;name&gt;.init</RT·code> : A bash script that every role setup sources, for every role, each time a person takes on a role. It puts the dependency into the environment, typically by adding to <RT·code>PATH</RT·code> or exporting variables.</li>
+          <li><RT·code>&lt;name&gt;.org</RT·code> or <RT·code>&lt;name&gt;.html</RT·code> : Notes on how the dependency was installed, so that each team member can repeat the installation after cloning. Short notes may instead be comments at the top of <RT·code>&lt;name&gt;.init</RT·code>.</li>
+          <li><RT·code>&lt;name&gt;.install</RT·code> : Optional. A script that carries out the installation, where it can be automated. A person runs it; setup never does.</li>
+          <li><RT·code>.gitignore</RT·code> : Belongs to the administrator. It decides which of the files in the directory are tracked.</li>
+        </ul>
 
-      <p>
-        Files for one dependency share a base name, so that <RT·code>Python.init</RT·code>, <RT·code>Python.org</RT·code>, and the link they describe sit together in a listing.
-      </p>
+        <p>
+          Files for one dependency share a base name, so that <RT·code>Python.init</RT·code>, <RT·code>Python.org</RT·code>, and the link they describe sit together in a listing.
+        </p>
+      </RT·section>
 
-      <h1>Steps</h1>
+      <RT·section>
+        <RT·name>Steps</RT·name>
 
-      <h2>Install the dependency beside the project</h2>
-      <p>
-        Download, clone, or extract the dependency into the directory that holds the project, so that it sits as a sibling of the project directory. Build it there if it needs building.
-      </p>
+        <RT·section>
+          <RT·name>Install the dependency beside the project</RT·name>
+          <p>
+            Download, clone, or extract the dependency into the directory that holds the project, so that it sits as a sibling of the project directory. Build it there if it needs building.
+          </p>
+        </RT·section>
 
-      <h2>Link it</h2>
-      <p>
-        Make the link through the <RT·code>project</RT·code> link. The word <RT·code>project</RT·code> in the link target is literal.
-      </p>
-      <RT·code>
-        > cd $REPO_HOME/shared/project-dependency
-        > ln -s project/&lt;dependency directory&gt; &lt;name&gt;
-      </RT·code>
+        <RT·section>
+          <RT·name>Link it</RT·name>
+          <p>
+            Make the link through the <RT·code>project</RT·code> link. The word <RT·code>project</RT·code> in the link target is literal.
+          </p>
+          <RT·code>
+            > cd $REPO_HOME/shared/project-dependency
+            > ln -s project/&lt;dependency directory&gt; &lt;name&gt;
+          </RT·code>
+        </RT·section>
 
-      <h2>Write the init file</h2>
-      <p>
-        Write <RT·code>&lt;name&gt;.init</RT·code> in the same directory. Because it runs on every setup for every role, keep it to setting the environment:
-      </p>
-      <ul>
-        <li>Make it quick, and safe to run any number of times.</li>
-        <li>Do not install, build, or download anything from it.</li>
-        <li>Test that the dependency is present, and runs, before using it, so that a clone without the dependency, or with one broken, still sets up.</li>
-        <li>Print nothing in normal use. A notice for the administrator role, when the dependency is missing, is fine.</li>
-      </ul>
-      <p>
-        <RT·code>Python.init</RT·code>, which comes with the skeleton, is an example:
-      </p>
-      <RT·code>
-        # Python.init
-        # --------------------------------------------------------------------------------
-        # Put the project's Python build at the front of PATH, but only when it runs.
-        #
-        # Every '#!/usr/bin/env python3' script the person runs, their own tools
-        # included, takes the first python3 on PATH. A build that cannot start, for
-        # example one that lost its libpython after its directory moved, must not be
-        # put there, or all of those scripts fail with it. The test runs the
-        # interpreter once with an empty program.
+        <RT·section>
+          <RT·name>Write the init file</RT·name>
+          <p>
+            Write <RT·code>&lt;name&gt;.init</RT·code> in the same directory. Because it runs on every setup for every role, keep it to setting the environment:
+          </p>
+          <ul>
+            <li>Make it quick, and safe to run any number of times.</li>
+            <li>Do not install, build, or download anything from it.</li>
+            <li>Test that the dependency is present, and runs, before using it, so that a clone without the dependency, or with one broken, still sets up.</li>
+            <li>Print nothing in normal use. A notice for the administrator role, when the dependency is missing, is fine.</li>
+          </ul>
+          <p>
+            <RT·code>Python.init</RT·code>, which comes with the skeleton, is an example:
+          </p>
+          <RT·code>
+            # Python.init
+            # --------------------------------------------------------------------------------
+            # Put the project's Python build at the front of PATH, but only when it runs.
+            #
+            # Every '#!/usr/bin/env python3' script the person runs, their own tools
+            # included, takes the first python3 on PATH. A build that cannot start, for
+            # example one that lost its libpython after its directory moved, must not be
+            # put there, or all of those scripts fail with it. The test runs the
+            # interpreter once with an empty program.
 
-        python_dp="$REPO_HOME/shared/project-dependency/Python-3.12.3"
-        if [[ ! -e "$python_dp" ]]; then
-          if [[ "$ROLE" == "administrator" ]]; then
-            echo "Python.init: no $python_dp; using the system python3"
-          fi
-        elif "$python_dp/bin/python3" -c '' 2&gt;/dev/null; then
-          PATH="$python_dp/bin:$PATH"
-        else
-          echo "Python.init: $python_dp/bin/python3 does not run; using the system python3" &gt;&amp;2
-          echo "Python.init: run it directly to see why, and see Python.org beside this file" &gt;&amp;2
-        fi
-        unset python_dp
-      </RT·code>
+            python_dp="$REPO_HOME/shared/project-dependency/Python-3.12.3"
+            if [[ ! -e "$python_dp" ]]; then
+              if [[ "$ROLE" == "administrator" ]]; then
+                echo "Python.init: no $python_dp; using the system python3"
+              fi
+            elif "$python_dp/bin/python3" -c '' 2&gt;/dev/null; then
+              PATH="$python_dp/bin:$PATH"
+            else
+              echo "Python.init: $python_dp/bin/python3 does not run; using the system python3" &gt;&amp;2
+              echo "Python.init: run it directly to see why, and see Python.org beside this file" &gt;&amp;2
+            fi
+            unset python_dp
+          </RT·code>
 
-      <h2>Write the installation notes</h2>
-      <p>
-        Record what was installed, where it came from, and the commands used, in <RT·code>&lt;name&gt;.org</RT·code>, <RT·code>&lt;name&gt;.html</RT·code>, or comments in the init file. A team member who has cloned the project follows these notes to install the dependency, and then makes the link.
-      </p>
+          <p>
+            <RT·code>Mosaic.init</RT·code>, which also comes with the skeleton, is an example of another of the person's projects taken as a dependency. Such a link names the project's <RT·code>consumer/</RT·code> directory, its work product and nothing else of it, so the dependency is the release when its checkout is on a release branch; the init file knows where each part sits inside, <RT·code>Python/</RT·code> and <RT·code>Java/</RT·code>.
+          </p>
+          <p>
+            <RT·code>Java.init</RT·code> is a third example. Its link, <RT·code>jdk</RT·code>, names a JDK and carries no version, so moving to another JDK means pointing the link at it, with no change to the init file. One JDK beside the projects serves each project that links it.
+          </p>
+        </RT·section>
 
-      <h2>What is tracked</h2>
-      <p>
-        The skeleton's <RT·code>.gitignore</RT·code> tracks itself, the <RT·code>project</RT·code> link, and files ending in <RT·code>.init</RT·code>, <RT·code>.install</RT·code>, <RT·code>.org</RT·code>, and <RT·code>.html</RT·code>. Everything else in the directory is ignored, the links to dependencies among them.
-      </p>
-      <p>
-        A link is not tracked because it names a directory that is there only where the dependency was installed. Each clone makes its own, following the notes, so a clone holds the links to what it has installed, and no link points at nothing. The init file tests for the dependency before using it, so a clone that has not installed it yet still sets up.
-      </p>
+        <RT·section>
+          <RT·name>Write the installation notes</RT·name>
+          <p>
+            Record what was installed, where it came from, and the commands used, in <RT·code>&lt;name&gt;.org</RT·code>, <RT·code>&lt;name&gt;.html</RT·code>, or comments in the init file. A team member who has cloned the project follows these notes to install the dependency, and then makes the link.
+          </p>
+        </RT·section>
 
-      <h2>Commit</h2>
-      <p>
-        Add the init file and the notes, then commit. The link stays out of the commit.
-      </p>
+        <RT·section>
+          <RT·name>What is tracked</RT·name>
+          <p>
+            The skeleton's <RT·code>.gitignore</RT·code> tracks itself, the <RT·code>project</RT·code> link, and files ending in <RT·code>.init</RT·code>, <RT·code>.install</RT·code>, <RT·code>.org</RT·code>, and <RT·code>.html</RT·code>. Everything else in the directory is ignored, the links to dependencies among them.
+          </p>
+          <p>
+            A link is not tracked because it names a directory that is there only where the dependency was installed. Each clone makes its own, following the notes, so a clone holds the links to what it has installed, and no link points at nothing. The init file tests for the dependency before using it, so a clone that has not installed it yet still sets up.
+          </p>
+        </RT·section>
+
+        <RT·section>
+          <RT·name>Commit</RT·name>
+          <p>
+            Add the init file and the notes, then commit. The link stays out of the commit.
+          </p>
+        </RT·section>
+      </RT·section>
 
     </RT·article>
   </body>
